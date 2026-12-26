@@ -15,6 +15,7 @@ import android.provider.Settings
 import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
+import java.text.Collator
 import kotlin.concurrent.thread
 
 /** Popis pjesama iz Androidove medijske baze i dopuštenje za njezino čitanje. */
@@ -111,7 +112,7 @@ class SongLibraryChannel(
                 columns,
                 "${MediaStore.Audio.Media.IS_MUSIC} != 0",
                 null,
-                "${MediaStore.Audio.Media.TITLE} COLLATE LOCALIZED ASC",
+                null,
             )?.use { cursor ->
                 while (cursor.moveToNext()) {
                     val id = cursor.getLong(0)
@@ -127,7 +128,9 @@ class SongLibraryChannel(
                         )
                 }
             } ?: error("MediaStore nije dostupan")
-        return songs
+        // Android 11 i noviji u upitu ne dopušta poredak po pravilima jezika (č nakon c).
+        val collator = Collator.getInstance()
+        return songs.sortedWith(compareBy(collator) { it["title"] as String? ?: "" })
     }
 
     private companion object {
