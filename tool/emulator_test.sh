@@ -94,6 +94,11 @@ expect_zen() { # <0|1> <najviše sekundi> <opis>
     sleep 1
   done
   echo "Neuspjeh: $3"
+  echo "Sviranje:"
+  adb shell dumpsys media_session | grep -E 'Media button session|package=|state=PlaybackState' | head -8
+  echo "Pravila načina Ne ometaj:"
+  adb shell dumpsys notification | grep -E 'hr.zenplay' | grep -iE 'zen|condition|automatic' | cut -c1-700 | tail -12
+  adb logcat -d | grep -E 'ZenPlay|MediaSessionService|ZenLog' | tail -15
   return 1
 }
 expect_zen 1 10 'dok svira, drugi zvukovi su utišani'
