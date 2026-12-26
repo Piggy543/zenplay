@@ -19,6 +19,9 @@ abstract interface class Playback {
 
   /// Bez zadanog [index] prvu pjesmu bira način sviranja.
   Future<void> playSongs(List<Song> songs, {int? index, String? title});
+
+  /// Pjesma je preimenovana; sviranje se zbog toga ne prekida.
+  void replaceSong(Song renamed);
   Future<void> play();
   Future<void> pause();
   Future<void> seek(Duration position);

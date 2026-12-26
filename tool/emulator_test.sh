@@ -39,11 +39,14 @@ tap() { # <tekst ili opis elementa>
   point=$(adb exec-out cat /sdcard/ekran.xml | python3 -c '
 import re, sys
 import xml.etree.ElementTree as ET
-for node in ET.fromstring(sys.stdin.read()).iter("node"):
-    if sys.argv[1] in node.get("content-desc", "") + node.get("text", ""):
-        x1, y1, x2, y2 = map(int, re.findall(r"\d+", node.get("bounds")))
-        print((x1 + x2) // 2, (y1 + y2) // 2)
-        break
+nodes = [(n.get("content-desc", "") + n.get("text", ""), n.get("bounds"))
+         for n in ET.fromstring(sys.stdin.read()).iter("node")]
+# Točan tekst ima prednost: "Allow" je gumb, a "Allow ZenPlay to..." naslov.
+found = ([b for text, b in nodes if text.lower() == sys.argv[1].lower()]
+         or [b for text, b in nodes if sys.argv[1] in text])
+if found:
+    x1, y1, x2, y2 = map(int, re.findall(r"\d+", found[0]))
+    print((x1 + x2) // 2, (y1 + y2) // 2)
 ' "$1")
   [ -n "$point" ] || { echo "Nema na ekranu: $1"; return 1; }
   # shellcheck disable=SC2086
@@ -69,7 +72,18 @@ shot 6-postavke
 adb shell input keyevent 4
 sleep 2
 tap 'Sve pjesme'
-tap 'Jutarnja kava'
+# Prva u popisu dobije novi naziv, a s njom i datoteka.
+tap 'Preimenuj pjesmu'
+adb shell input text '%sNova'
+sleep 1
+tap Spremi
+shot 7-potvrda-preimenovanja
+tap Allow
+sleep 3
+shot 8-preimenovano
+adb shell ls /sdcard/Music
+adb shell ls /sdcard/Music | tr -d '\r' | grep -qx 'Jutarnja kava Nova.wav'
+tap 'Jutarnja kava Nova'
 sleep 6
 shot 3-sviranje-tamna
 adb shell cmd uimode night no

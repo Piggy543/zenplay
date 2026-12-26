@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
@@ -40,6 +41,16 @@ class FakeSongLibrary implements SongLibrary {
     if (error case final error?) throw error;
     return found;
   }
+
+  bool allowRename = true;
+
+  @override
+  Future<bool> rename(Song song, String name) async {
+    if (found.any((other) => other.title == name)) {
+      throw PlatformException(code: 'exists');
+    }
+    return allowRename;
+  }
 }
 
 class FakePlayback implements Playback {
@@ -68,6 +79,11 @@ class FakePlayback implements Playback {
     playingFrom.value = title;
     currentSong.value = songs[index ?? 0];
     isPlaying.value = true;
+  }
+
+  @override
+  void replaceSong(Song renamed) {
+    if (currentSong.value?.id == renamed.id) currentSong.value = renamed;
   }
 
   @override

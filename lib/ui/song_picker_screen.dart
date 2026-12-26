@@ -4,6 +4,7 @@ import '../l10n/app_localizations.dart';
 import '../library/song.dart';
 import '../playlists/playlist.dart';
 import 'all_songs_view.dart';
+import 'searchable_songs.dart';
 import 'song_tile.dart';
 
 /// Označavanje pjesama za playlistu. Vraća novi sadržaj playliste: postojeće
@@ -19,12 +20,6 @@ class SongPickerScreen extends StatefulWidget {
 
 class _SongPickerScreenState extends State<SongPickerScreen> {
   late final List<Song> _selected = [...widget.selected];
-  String _search = '';
-
-  bool _matches(Song song) =>
-      song.title.toLowerCase().contains(_search) ||
-      (song.artist?.toLowerCase().contains(_search) ?? false);
-
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -49,43 +44,24 @@ class _SongPickerScreenState extends State<SongPickerScreen> {
             for (final (index, saved) in _selected.indexed)
               finder.findOnDevice(saved)?.id: index,
           };
-          final shown = songs.where(_matches).toList();
-          return Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                child: TextField(
-                  decoration: InputDecoration(
-                    hintText: l10n.searchSongs,
-                    prefixIcon: const Icon(Icons.search),
-                  ),
-                  onChanged: (text) =>
-                      setState(() => _search = text.trim().toLowerCase()),
+          return SearchableSongs(
+            songs: songs,
+            itemBuilder: (context, song) {
+              final position = chosen[song.id];
+              void toggle() => setState(
+                () => position == null
+                    ? _selected.add(song)
+                    : _selected.removeAt(position),
+              );
+              return SongTile(
+                song: song,
+                onTap: toggle,
+                leading: Checkbox(
+                  value: position != null,
+                  onChanged: (_) => toggle(),
                 ),
-              ),
-              Expanded(
-                child: ListView.builder(
-                  itemCount: shown.length,
-                  itemBuilder: (context, row) {
-                    final song = shown[row];
-                    final position = chosen[song.id];
-                    void toggle() => setState(
-                      () => position == null
-                          ? _selected.add(song)
-                          : _selected.removeAt(position),
-                    );
-                    return SongTile(
-                      song: song,
-                      onTap: toggle,
-                      leading: Checkbox(
-                        value: position != null,
-                        onChanged: (_) => toggle(),
-                      ),
-                    );
-                  },
-                ),
-              ),
-            ],
+              );
+            },
           );
         },
       ),

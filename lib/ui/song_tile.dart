@@ -36,7 +36,7 @@ class SongTile extends StatelessWidget {
       selected: playing,
       contentPadding: const EdgeInsets.only(left: 16, right: 4),
       leading: leading ?? Icon(icon),
-      title: Text(song.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+      title: Text(song.title),
       subtitle: Text(
         missing
             ? l10n.songMissing

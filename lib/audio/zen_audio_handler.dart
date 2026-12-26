@@ -71,6 +71,12 @@ class ZenAudioHandler extends BaseAudioHandler implements Playback {
   }
 
   @override
+  void replaceSong(Song renamed) {
+    _queue.replace(renamed);
+    if (currentSong.value?.id == renamed.id) _show(renamed);
+  }
+
+  @override
   Future<void> play() async {
     if (_queue.current == null) return;
     if (_queue.finished && !await _load(_queue.restart()!)) return;
@@ -168,7 +174,7 @@ class ZenAudioHandler extends BaseAudioHandler implements Playback {
       } on PlayerException catch (error) {
         debugPrint('Preskačem ${candidate.uri}: $error');
         // Korisnik je dok se čekalo odabrao nešto drugo.
-        if (!identical(_queue.current, candidate)) return false;
+        if (_queue.current?.id != candidate.id) return false;
         candidate = _queue.next();
       } finally {
         _loading--;

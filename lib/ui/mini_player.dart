@@ -5,6 +5,7 @@ import '../l10n/app_localizations.dart';
 import '../providers.dart';
 import 'play_button.dart';
 import 'player_screen.dart';
+import 'sliding_text.dart';
 
 /// Traka pri dnu. Skrivena je dok se ne odabere prva pjesma.
 class MiniPlayer extends ConsumerWidget {
@@ -32,10 +33,10 @@ class MiniPlayer extends ConsumerWidget {
               hint: l10n.openPlayer,
               child: ListTile(
                 contentPadding: const EdgeInsets.only(left: 16, right: 4),
-                title: Text(
-                  song.title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                title: ValueListenableBuilder(
+                  valueListenable: playback.isPlaying,
+                  builder: (context, playing, _) =>
+                      SlidingText(song.title, sliding: playing),
                 ),
                 subtitle: Text(
                   song.artist ?? l10n.unknownArtist,
