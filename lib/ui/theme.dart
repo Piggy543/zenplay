@@ -1,5 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 
+/// Podloge ikona playlista, dovoljno tamne za bijeli znak.
+const coverColors = [
+  Color(0xFF6D4BD8),
+  Color(0xFF5B6B9A),
+  Color(0xFFC2347F),
+  Color(0xFF4A4478),
+];
+
 /// Boje iz plana: tamnoplava i siva podloga, ljubičasta za glavno i uključeno,
 /// roza samo za napredak pjesme.
 ThemeData zenTheme(Brightness brightness) {
@@ -10,6 +18,7 @@ ThemeData zenTheme(Brightness brightness) {
   final muted = Color(dark ? 0xFFA9B0C3 : 0xFF5B6478);
   final purple = Color(dark ? 0xFFA78BFA : 0xFF6D4BD8);
   final pink = Color(dark ? 0xFFF472B6 : 0xFFC2347F);
+  final raised = Color(dark ? 0xFF39415F : 0xFFE3E6EF);
   final onAccent = dark ? background : Colors.white;
 
   final scheme = ColorScheme.fromSeed(seedColor: purple, brightness: brightness)
@@ -21,7 +30,15 @@ ThemeData zenTheme(Brightness brightness) {
         surface: background,
         onSurface: text,
         onSurfaceVariant: muted,
+        surfaceContainerLow: card,
         surfaceContainer: card,
+        surfaceContainerHigh: card,
+        surfaceContainerHighest: raised,
+        // Odabrano: ljubičasta, isto kao gumbi i prekidači.
+        secondaryContainer: Color(dark ? 0xFF3A3468 : 0xFFE4DDFB),
+        onSecondaryContainer: text,
+        outline: muted,
+        outlineVariant: raised,
       );
   return ThemeData(
     colorScheme: scheme,
@@ -29,6 +46,11 @@ ThemeData zenTheme(Brightness brightness) {
     appBarTheme: AppBarTheme(
       backgroundColor: background,
       scrolledUnderElevation: 0,
+    ),
+    inputDecorationTheme: InputDecorationTheme(
+      filled: true,
+      fillColor: card,
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
     ),
   );
 }

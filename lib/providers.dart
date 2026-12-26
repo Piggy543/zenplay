@@ -1,13 +1,25 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'audio/playback.dart';
 import 'library/song.dart';
 import 'library/song_library.dart';
 import 'quiet/quiet_while_playing.dart';
+import 'timer/sleep_timer.dart';
 
 /// Postavlja se u main.dart, jer se player pokreće prije aplikacije.
 final playbackProvider = Provider<Playback>(
   (ref) => throw UnimplementedError('playbackProvider nije postavljen'),
+);
+
+/// Postavlja se u main.dart, jer se učitava prije prvog ekrana.
+final preferencesProvider = Provider<SharedPreferencesWithCache>(
+  (ref) => throw UnimplementedError('preferencesProvider nije postavljen'),
+);
+
+/// Postavlja se u main.dart, jer mora raditi i kad ekran nije otvoren.
+final sleepTimerProvider = Provider<SleepTimer>(
+  (ref) => throw UnimplementedError('sleepTimerProvider nije postavljen'),
 );
 
 /// Postavlja se u main.dart, jer radi i kad ekran nije otvoren.

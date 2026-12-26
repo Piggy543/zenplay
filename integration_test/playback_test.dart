@@ -1,5 +1,6 @@
 // Provjera pravog sviranja na uređaju ili emulatoru. Traje oko pola minute.
 // Skripta tool/emulator_test.sh usput gasi ekran.
+import 'dart:async';
 import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
@@ -10,6 +11,7 @@ import 'package:integration_test/integration_test.dart';
 import 'package:zenplay/audio/start_playback.dart';
 import 'package:zenplay/audio/zen_audio_handler.dart';
 import 'package:zenplay/library/song.dart';
+import 'package:zenplay/timer/sleep_timer.dart';
 
 const length = Duration(seconds: 3);
 
@@ -39,7 +41,7 @@ void main() {
   /// Pjesma svira do kraja, a sljedeća se uopće ne učita.
   Future<void> stopsAfterCurrentSong(int index) async {
     playback.setStopAfterCurrent(true);
-    await playback.playSongs(songs, index);
+    await playback.playSongs(songs, index: index);
     final clock = Stopwatch()..start();
     await until(() => playback.isPlaying.value, 'početak');
     await until(() => !playback.isPlaying.value, 'kraj pjesme');
@@ -59,7 +61,7 @@ void main() {
       uri: Uri.file('/nema/je.wav'),
       title: 'Obrisana',
     );
-    await playback.playSongs([songs[1], missing, songs[2]], 0);
+    await playback.playSongs([songs[1], missing, songs[2]], index: 0);
     await until(() => started.contains(2), 'zadnja pjesma');
     expect(playback.isPlaying.value, isTrue);
     await until(() => !playback.isPlaying.value, 'kraj zadnje');
@@ -67,14 +69,27 @@ void main() {
   });
 
   test('staje na kraju pjesme i s ugašenim ekranom', () async {
-    debugPrint('ZENPLAY_UGASI_EKRAN');
+    // Obični ispis testa ne stiže u logcat, gdje ga čeka skripta.
+    Zone.root.print('ZENPLAY_UGASI_EKRAN');
     await until(
       () => WidgetsBinding.instance.lifecycleState == AppLifecycleState.paused,
       'gašenje ekrana',
     );
     await stopsAfterCurrentSong(0);
+
+    // Timer uz ponavljanje: glazba prelazi s pjesme na pjesmu do isteka.
+    playback.setRepeat(true);
+    await playback.playSongs(songs, index: 0);
+    final clock = Stopwatch()..start();
+    SleepTimer(playback).start(const Duration(seconds: 7));
+    await until(() => playback.isPlaying.value, 'početak');
+    await until(() => !playback.isPlaying.value, 'istek timera');
+    debugPrint('Timer od 7000 ms stao nakon ${clock.elapsedMilliseconds} ms');
+    expect(clock.elapsedMilliseconds, inInclusiveRange(6900, 8000));
+    expect(started, [0, 1, 2]);
+    playback.setRepeat(false);
     expect(WidgetsBinding.instance.lifecycleState, AppLifecycleState.paused);
-  });
+  }, timeout: const Timeout(Duration(minutes: 2)));
 }
 
 /// Zvučna datoteka s jednim tonom, različitim za svaku pjesmu.

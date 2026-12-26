@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
@@ -48,11 +50,23 @@ class FakePlayback implements Playback {
   @override
   final ValueNotifier<bool> stopAfterCurrent = ValueNotifier(false);
   @override
+  final ValueNotifier<String?> playingFrom = ValueNotifier(null);
+  @override
+  final ValueNotifier<bool> shuffle = ValueNotifier(false);
+  @override
+  final ValueNotifier<bool> repeat = ValueNotifier(false);
+  final stopped = StreamController<void>.broadcast();
+  @override
+  Stream<void> get stoppedAfterCurrent => stopped.stream;
+  List<Song> queue = [];
+  @override
   Stream<Duration> get position => Stream.value(const Duration(seconds: 65));
 
   @override
-  Future<void> playSongs(List<Song> songs, int index) async {
-    currentSong.value = songs[index];
+  Future<void> playSongs(List<Song> songs, {int? index, String? title}) async {
+    queue = songs;
+    playingFrom.value = title;
+    currentSong.value = songs[index ?? 0];
     isPlaying.value = true;
   }
 
@@ -70,6 +84,12 @@ class FakePlayback implements Playback {
 
   @override
   Future<void> skipToPrevious() async {}
+
+  @override
+  void setShuffle(bool value) => shuffle.value = value;
+
+  @override
+  void setRepeat(bool value) => repeat.value = value;
 
   @override
   void setStopAfterCurrent(bool value) => stopAfterCurrent.value = value;

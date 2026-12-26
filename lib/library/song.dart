@@ -17,6 +17,15 @@ class Song {
     duration: Duration(milliseconds: map['durationMs'] as int? ?? 0),
   );
 
+  Map<String, Object?> toMap() => {
+    'id': id,
+    'uri': uri.toString(),
+    'title': title,
+    'artist': artist,
+    'album': album,
+    'durationMs': duration.inMilliseconds,
+  };
+
   final int id;
   final Uri uri;
   final String title;

@@ -47,6 +47,15 @@ class ZenAudioHandler extends BaseAudioHandler implements Playback {
   @override
   final ValueNotifier<bool> stopAfterCurrent = ValueNotifier<bool>(false);
   @override
+  final ValueNotifier<String?> playingFrom = ValueNotifier(null);
+  @override
+  final ValueNotifier<bool> shuffle = ValueNotifier(false);
+  @override
+  final ValueNotifier<bool> repeat = ValueNotifier(false);
+  @override
+  Stream<void> get stoppedAfterCurrent => _stoppedAfterCurrent.stream;
+  final _stoppedAfterCurrent = StreamController<void>.broadcast();
+  @override
   Stream<Duration> get position => _player.positionStream;
 
   Future<void> configureSession() async {
@@ -55,14 +64,16 @@ class ZenAudioHandler extends BaseAudioHandler implements Playback {
   }
 
   @override
-  Future<void> playSongs(List<Song> songs, int index) async {
+  Future<void> playSongs(List<Song> songs, {int? index, String? title}) async {
     _queue.start(songs, index);
+    playingFrom.value = title;
     if (await _load(_queue.current!)) await play();
   }
 
   @override
   Future<void> play() async {
     if (_queue.current == null) return;
+    if (_queue.finished && !await _load(_queue.restart()!)) return;
     // just_audio završi ovaj Future tek kad sviranje stane.
     unawaited(_player.play());
   }
@@ -71,7 +82,10 @@ class ZenAudioHandler extends BaseAudioHandler implements Playback {
   Future<void> pause() => _player.pause();
 
   @override
-  Future<void> seek(Duration position) => _player.seek(position);
+  Future<void> seek(Duration position) {
+    _queue.resumeCurrent();
+    return _player.seek(position);
+  }
 
   @override
   Future<void> skipToNext() async {
@@ -98,6 +112,18 @@ class ZenAudioHandler extends BaseAudioHandler implements Playback {
   }
 
   @override
+  void setShuffle(bool value) {
+    _queue.shuffle = value;
+    shuffle.value = value;
+  }
+
+  @override
+  void setRepeat(bool value) {
+    _queue.repeat = value;
+    repeat.value = value;
+  }
+
+  @override
   Future<void> stop() async {
     await _player.stop();
     await super.stop();
@@ -109,8 +135,10 @@ class ZenAudioHandler extends BaseAudioHandler implements Playback {
   }
 
   Future<void> _onCompleted() async {
+    final stopping = _queue.stopAfterCurrent;
     final next = _queue.completed();
-    stopAfterCurrent.value = _queue.stopAfterCurrent;
+    stopAfterCurrent.value = false;
+    if (stopping) _stoppedAfterCurrent.add(null);
     if (next == null) {
       await _rewindAndPause();
     } else {
@@ -128,7 +156,8 @@ class ZenAudioHandler extends BaseAudioHandler implements Playback {
   /// Vraća `false` ako nema što svirati ili je u međuvremenu odabrana druga.
   Future<bool> _load(Song song) async {
     Song? candidate = song;
-    while (candidate != null) {
+    // Uz ponavljanje red nema kraja, pa se svaka pjesma pokuša samo jednom.
+    for (var tries = 0; candidate != null && tries < _queue.length; tries++) {
       _show(candidate);
       _loading++;
       try {

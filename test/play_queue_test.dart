@@ -1,45 +1,144 @@
+import 'dart:math';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zenplay/audio/play_queue.dart';
+import 'package:zenplay/library/song.dart';
 
 import 'fakes.dart';
 
 void main() {
-  late PlayQueue queue;
-  setUp(() => queue = PlayQueue()..start(testSongs, 0));
+  /// Pjesme redom kako sviraju, najviše [limit].
+  List<Song> playThrough(PlayQueue queue, {int limit = 100}) {
+    final played = [queue.current!];
+    while (played.length < limit) {
+      final next = queue.completed();
+      if (next == null) break;
+      played.add(next);
+    }
+    return played;
+  }
 
-  test('nakon pjesme dolazi sljedeća, a nakon zadnje glazba staje', () {
-    expect(queue.completed(), testSongs[1]);
-    expect(queue.completed(), testSongs[2]);
-    expect(queue.completed(), isNull);
-    expect(queue.current, testSongs[2]);
+  // Svaki nasumični slučaj provjerava se s više različitih miješanja.
+  Iterable<PlayQueue> queues({bool shuffle = false, bool repeat = false}) => [
+    for (var seed = 0; seed < 50; seed++)
+      PlayQueue(random: Random(seed))
+        ..shuffle = shuffle
+        ..repeat = repeat,
+  ];
+
+  test('redom, jednom', () {
+    final queue = PlayQueue()..start(testSongs);
+    expect(playThrough(queue), testSongs);
+    expect(queue.finished, isTrue);
   });
 
-  test('"stani nakon ove pjesme" vrijedi jednom i ne mijenja pjesmu', () {
-    queue.stopAfterCurrent = true;
-    expect(queue.completed(), isNull);
-    expect(queue.current, testSongs[0]);
-    expect(queue.stopAfterCurrent, isFalse);
-    expect(queue.completed(), testSongs[1]);
+  test('redom, ponavljaj', () {
+    final queue = PlayQueue()
+      ..repeat = true
+      ..start(testSongs);
+    expect(playThrough(queue, limit: 7), [
+      ...testSongs,
+      ...testSongs,
+      testSongs[0],
+    ]);
+  });
+
+  test('nasumično, jednom: svaka pjesma točno jednom', () {
+    final orders = <String>{};
+    for (final queue in queues(shuffle: true)) {
+      queue.start(testSongs);
+      final played = playThrough(queue);
+      expect(played, unorderedEquals(testSongs));
+      orders.add(played.map((song) => song.id).join());
+    }
+    expect(orders, hasLength(6), reason: 'svi redoslijedi su mogući');
+  });
+
+  test('nasumično, ponavljaj: svaki krug je potpun i nema dvije iste', () {
+    for (final queue in queues(shuffle: true, repeat: true)) {
+      queue.start(testSongs);
+      final played = playThrough(queue, limit: 9);
+      for (var round = 0; round < 9; round += 3) {
+        expect(played.sublist(round, round + 3), unorderedEquals(testSongs));
+      }
+      for (var i = 1; i < played.length; i++) {
+        expect(played[i], isNot(played[i - 1]));
+      }
+    }
+  });
+
+  test('nasumično kreće od odabrane pjesme', () {
+    for (final queue in queues(shuffle: true)) {
+      queue.start(testSongs, 1);
+      expect(queue.current, testSongs[1]);
+      expect(playThrough(queue), unorderedEquals(testSongs));
+    }
+  });
+
+  test('"stani nakon ove pjesme" vrijedi jednom u svim načinima', () {
+    for (final shuffle in [false, true]) {
+      for (final repeat in [false, true]) {
+        final queue = PlayQueue()
+          ..shuffle = shuffle
+          ..repeat = repeat
+          ..start(testSongs, 0)
+          ..stopAfterCurrent = true;
+        expect(queue.completed(), isNull);
+        expect(queue.current, testSongs[0]);
+        expect(queue.stopAfterCurrent, isFalse);
+        expect(queue.finished, isFalse, reason: 'nastavlja se istom pjesmom');
+        expect(queue.completed(), isNotNull);
+      }
+    }
   });
 
   test('ručni prelazak ne troši "stani nakon ove pjesme"', () {
-    queue.stopAfterCurrent = true;
+    final queue = PlayQueue()
+      ..start(testSongs)
+      ..stopAfterCurrent = true;
     expect(queue.next(), testSongs[1]);
     expect(queue.completed(), isNull);
     expect(queue.current, testSongs[1]);
   });
 
+  test('promjena načina ne prekida trenutnu pjesmu', () {
+    final queue = PlayQueue()..start(testSongs, 1);
+    queue.shuffle = true;
+    expect(queue.current, testSongs[1]);
+    queue.shuffle = false;
+    expect(queue.current, testSongs[1]);
+    expect(queue.next(), testSongs[2]);
+  });
+
+  test('nakon kraja kreće ispočetka, osim ako je pjesma premotana', () {
+    final queue = PlayQueue()..start(testSongs, 2);
+    expect(queue.completed(), isNull);
+    expect(queue.finished, isTrue);
+    queue.resumeCurrent();
+    expect(queue.finished, isFalse);
+    expect(queue.restart(), testSongs[0]);
+  });
+
+  test('jedna pjesma se može ponavljati', () {
+    final queue = PlayQueue()
+      ..shuffle = true
+      ..repeat = true
+      ..start([testSongs[0]]);
+    expect(queue.completed(), testSongs[0]);
+  });
+
   test('prije prve pjesme nema prethodne', () {
+    final queue = PlayQueue()..start(testSongs);
     expect(queue.previous(), isNull);
     queue.next();
     expect(queue.previous(), testSongs[0]);
   });
 
   test('prazan red ne svira ništa', () {
-    final empty = PlayQueue();
-    expect(empty.current, isNull);
-    expect(empty.next(), isNull);
-    expect(empty.previous(), isNull);
-    expect(empty.completed(), isNull);
+    final queue = PlayQueue()..repeat = true;
+    expect(queue.current, isNull);
+    expect(queue.next(), isNull);
+    expect(queue.previous(), isNull);
+    expect(queue.completed(), isNull);
   });
 }

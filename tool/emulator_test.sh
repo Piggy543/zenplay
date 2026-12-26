@@ -33,6 +33,23 @@ PY
 adb shell mkdir -p /sdcard/Music
 for song in "$songs"/*.wav; do adb push "$song" /sdcard/Music/; done
 adb shell content call --uri content://media --method scan_volume --arg external_primary
+tap() { # <tekst ili opis elementa>
+  adb shell uiautomator dump /sdcard/ekran.xml > /dev/null
+  local point
+  point=$(adb exec-out cat /sdcard/ekran.xml | python3 -c '
+import re, sys
+import xml.etree.ElementTree as ET
+for node in ET.fromstring(sys.stdin.read()).iter("node"):
+    if sys.argv[1] in node.get("content-desc", "") + node.get("text", ""):
+        x1, y1, x2, y2 = map(int, re.findall(r"\d+", node.get("bounds")))
+        print((x1 + x2) // 2, (y1 + y2) // 2)
+        break
+' "$1")
+  [ -n "$point" ] || { echo "Nema na ekranu: $1"; return 1; }
+  # shellcheck disable=SC2086
+  adb shell input tap $point
+  sleep 2
+}
 shot() { adb exec-out screencap -p > "$out/$1.png"; }
 adb shell am start -W -n hr.zenplay.app/hr.zenplay.zenplay.MainActivity
 sleep 5
@@ -43,9 +60,16 @@ adb shell cmd uimode night yes
 adb shell am start -W -n hr.zenplay.app/hr.zenplay.zenplay.MainActivity
 sleep 5
 shot 2-popis-tamna
-# Prva pjesma na popisu.
-size=$(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1)
-adb shell input tap $((${size%x*} / 3)) $((${size#*x} * 22 / 100))
+# Dok svira, ekran se stalno mijenja pa ga uiautomator ne može pročitati. Zato se
+# postavke uključuju prije, a sviranjem se dalje upravlja tipkama slušalica.
+adb shell cmd notification allow_dnd hr.zenplay.app
+tap Postavke
+tap 'Utišaj druge aplikacije'
+shot 6-postavke
+adb shell input keyevent 4
+sleep 2
+tap 'Sve pjesme'
+tap 'Jutarnja kava'
 sleep 6
 shot 3-sviranje-tamna
 adb shell cmd uimode night no
@@ -72,37 +96,10 @@ expect_zen() { # <0|1> <najviše sekundi> <opis>
   echo "Neuspjeh: $3"
   return 1
 }
-tap() { # <tekst ili opis elementa>
-  adb shell uiautomator dump /sdcard/ekran.xml > /dev/null
-  local point
-  point=$(adb exec-out cat /sdcard/ekran.xml | python3 -c '
-import re, sys
-import xml.etree.ElementTree as ET
-for node in ET.fromstring(sys.stdin.read()).iter("node"):
-    if sys.argv[1] in node.get("content-desc", "") + node.get("text", ""):
-        x1, y1, x2, y2 = map(int, re.findall(r"\d+", node.get("bounds")))
-        print((x1 + x2) // 2, (y1 + y2) // 2)
-        break
-' "$1")
-  [ -n "$point" ] || { echo "Nema na ekranu: $1"; return 1; }
-  # shellcheck disable=SC2086
-  adb shell input tap $point
-  sleep 2
-}
-adb shell input keyevent 224
-adb shell wm dismiss-keyguard
-adb shell cmd statusbar collapse
-sleep 2
-adb shell cmd notification allow_dnd hr.zenplay.app
-tap Postavke
-tap 'Utišaj druge aplikacije'
-shot 6-postavke
 expect_zen 1 10 'dok svira, drugi zvukovi su utišani'
-adb shell input keyevent 4
-sleep 2
-tap Pauziraj
+adb shell input keyevent 127
 expect_zen 0 10 'pauza vraća zvukove'
-tap Sviraj
+adb shell input keyevent 126
 expect_zen 1 10 'nastavak ih opet utiša'
 adb root > /dev/null
 adb wait-for-device

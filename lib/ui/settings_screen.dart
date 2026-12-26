@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../l10n/app_localizations.dart';
 import '../providers.dart';
+import 'theme_choice.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
@@ -72,6 +73,31 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               ),
               value: enabled,
               onChanged: quiet.supported ? _setQuiet : null,
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 24, 16, 8),
+            child: Text(
+              l10n.theme,
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: SegmentedButton<ThemeMode>(
+              showSelectedIcon: false,
+              segments: [
+                for (final (mode, label) in [
+                  (ThemeMode.system, l10n.themeSystem),
+                  (ThemeMode.light, l10n.themeLight),
+                  (ThemeMode.dark, l10n.themeDark),
+                ])
+                  ButtonSegment(value: mode, label: Text(label)),
+              ],
+              selected: {ref.watch(themeChoiceProvider)},
+              onSelectionChanged: (selection) => ref
+                  .read(themeChoiceProvider.notifier)
+                  .choose(selection.single),
             ),
           ),
         ],

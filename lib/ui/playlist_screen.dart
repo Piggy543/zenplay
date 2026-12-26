@@ -1,0 +1,206 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../l10n/app_localizations.dart';
+import '../library/song.dart';
+import '../playlists/playlist.dart';
+import '../playlists/playlists.dart';
+import '../providers.dart';
+import 'all_songs_view.dart';
+import 'message_view.dart';
+import 'mini_player.dart';
+import 'name_dialog.dart';
+import 'song_picker_screen.dart';
+import 'song_tile.dart';
+
+enum _Action { rename, delete }
+
+class PlaylistScreen extends ConsumerWidget {
+  const PlaylistScreen({super.key, required this.playlistId});
+
+  final int playlistId;
+
+  Future<void> _rename(
+    BuildContext context,
+    WidgetRef ref,
+    Playlist playlist,
+  ) async {
+    final name = await showNameDialog(
+      context,
+      title: AppLocalizations.of(context).renamePlaylist,
+      initial: playlist.name,
+    );
+    if (name != null) {
+      ref.read(playlistsProvider.notifier).rename(playlistId, name);
+    }
+  }
+
+  Future<void> _delete(
+    BuildContext context,
+    WidgetRef ref,
+    Playlist playlist,
+  ) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) {
+        final l10n = AppLocalizations.of(context);
+        return AlertDialog(
+          title: Text(l10n.deletePlaylistQuestion(playlist.name)),
+          content: Text(l10n.deletePlaylistBody),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: Text(l10n.cancel),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: Text(l10n.delete),
+            ),
+          ],
+        );
+      },
+    );
+    if (!(confirmed ?? false) || !context.mounted) return;
+    Navigator.pop(context);
+    ref.read(playlistsProvider.notifier).delete(playlistId);
+  }
+
+  Future<void> _chooseSongs(BuildContext context, WidgetRef ref) async {
+    final songs = await Navigator.of(context).push<List<Song>>(
+      MaterialPageRoute(
+        builder: (_) => SongPickerScreen(
+          selected: ref
+              .read(playlistsProvider)
+              .firstWhere((list) => list.id == playlistId)
+              .songs,
+        ),
+      ),
+    );
+    if (songs != null) {
+      ref.read(playlistsProvider.notifier).setSongs(playlistId, songs);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final playlist = ref
+        .watch(playlistsProvider)
+        .where((list) => list.id == playlistId)
+        .firstOrNull;
+    // Playlista je upravo obrisana, a ekran se još zatvara.
+    if (playlist == null) return const Scaffold();
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(playlist.name),
+        actions: [
+          IconButton(
+            tooltip: l10n.chooseSongs,
+            onPressed: () => _chooseSongs(context, ref),
+            icon: const Icon(Icons.playlist_add),
+          ),
+          PopupMenuButton<_Action>(
+            tooltip: l10n.more,
+            onSelected: (action) => switch (action) {
+              _Action.rename => _rename(context, ref, playlist),
+              _Action.delete => _delete(context, ref, playlist),
+            },
+            itemBuilder: (_) => [
+              PopupMenuItem(
+                value: _Action.rename,
+                child: Text(l10n.renamePlaylist),
+              ),
+              PopupMenuItem(
+                value: _Action.delete,
+                child: Text(l10n.deletePlaylist),
+              ),
+            ],
+          ),
+        ],
+      ),
+      body: playlist.songs.isEmpty
+          ? MessageView(
+              icon: Icons.queue_music,
+              title: l10n.emptyPlaylistTitle,
+              action: l10n.chooseSongs,
+              onAction: () => _chooseSongs(context, ref),
+            )
+          : SongsGate(
+              builder: (context, onDevice) => _Songs(playlist, onDevice),
+            ),
+      bottomNavigationBar: const SafeArea(child: MiniPlayer()),
+    );
+  }
+}
+
+class _Songs extends ConsumerWidget {
+  const _Songs(this.playlist, this.onDevice);
+
+  final Playlist playlist;
+  final List<Song> onDevice;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final playback = ref.watch(playbackProvider);
+    final playlists = ref.read(playlistsProvider.notifier);
+    final finder = SongFinder(onDevice);
+    final found = [
+      for (final saved in playlist.songs) finder.findOnDevice(saved),
+    ];
+    final playable = found.nonNulls.toList();
+
+    void play([Song? song]) => playback.playSongs(
+      playable,
+      index: song == null ? null : playable.indexOf(song),
+      title: playlist.name,
+    );
+
+    return ValueListenableBuilder(
+      valueListenable: playback.currentSong,
+      builder: (context, current, _) => ReorderableListView.builder(
+        buildDefaultDragHandles: false,
+        header: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+          child: Row(
+            children: [
+              Expanded(child: Text(l10n.songCount(playlist.songs.length))),
+              FilledButton.icon(
+                onPressed: playable.isEmpty ? null : play,
+                icon: const Icon(Icons.play_arrow),
+                label: Text(l10n.playPlaylist),
+              ),
+            ],
+          ),
+        ),
+        itemCount: found.length,
+        onReorderItem: (from, to) => playlists.moveSong(playlist.id, from, to),
+        itemBuilder: (context, index) {
+          final song = found[index];
+          final shown = song ?? playlist.songs[index];
+          return SongTile(
+            key: ValueKey(playlist.songs[index].id),
+            song: shown,
+            missing: song == null,
+            playing: song != null && song.id == current?.id,
+            onTap: song == null ? null : () => play(song),
+            leading: ReorderableDragStartListener(
+              index: index,
+              child: const SizedBox(
+                width: 32,
+                height: 48,
+                child: Icon(Icons.drag_handle),
+              ),
+            ),
+            trailing: IconButton(
+              tooltip: l10n.removeFromPlaylist,
+              onPressed: () => playlists.removeSong(playlist.id, index),
+              icon: const Icon(Icons.close),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
