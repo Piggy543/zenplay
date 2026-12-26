@@ -1,0 +1,218 @@
+import 'dart:async';
+
+import 'package:audio_service/audio_service.dart';
+import 'package:audio_session/audio_session.dart';
+import 'package:flutter/foundation.dart';
+import 'package:just_audio/just_audio.dart';
+
+import '../library/song.dart';
+import 'play_queue.dart';
+import 'playback.dart';
+
+/// Povezuje player, red pjesama i kontrole u obavijesti.
+///
+/// Player uvijek ima učitanu samo jednu pjesmu. Kad bi imao cijeli popis, sam
+/// bi prešao na sljedeću prije nego što ga stignemo zaustaviti, pa bi se njezin
+/// početak čuo i uz uključeno "Stani nakon ove pjesme".
+class ZenAudioHandler extends BaseAudioHandler implements Playback {
+  ZenAudioHandler() {
+    _player.playbackEventStream.listen(
+      (_) => _broadcastState(),
+      onError: (Object error) => debugPrint('Greška pri sviranju: $error'),
+    );
+    // Datoteka je nestala usred pjesme: player bi inače ostao "svirati" tišinu.
+    _player.errorStream.listen((_) {
+      if (_loading == 0) unawaited(_player.pause());
+    });
+    _player.playingStream.listen((playing) {
+      isPlaying.value = playing;
+      _broadcastState();
+    });
+    _player.processingStateStream
+        .where((state) => state == ProcessingState.completed)
+        .listen((_) => _onCompleted());
+  }
+
+  // Player se sam pauzira pri pozivu i odspajanju slušalica.
+  final _player = AudioPlayer();
+  final _queue = PlayQueue();
+
+  /// Broj učitavanja u tijeku. Greške pri učitavanju rješava [_load].
+  int _loading = 0;
+
+  @override
+  final ValueNotifier<Song?> currentSong = ValueNotifier<Song?>(null);
+  @override
+  final ValueNotifier<bool> isPlaying = ValueNotifier<bool>(false);
+  @override
+  final ValueNotifier<bool> stopAfterCurrent = ValueNotifier<bool>(false);
+  @override
+  final ValueNotifier<String?> playingFrom = ValueNotifier(null);
+  @override
+  final ValueNotifier<bool> shuffle = ValueNotifier(false);
+  @override
+  final ValueNotifier<bool> repeat = ValueNotifier(false);
+  @override
+  Stream<void> get stoppedAfterCurrent => _stoppedAfterCurrent.stream;
+  final _stoppedAfterCurrent = StreamController<void>.broadcast();
+  @override
+  Stream<Duration> get position => _player.positionStream;
+
+  Future<void> configureSession() async {
+    final session = await AudioSession.instance;
+    await session.configure(const AudioSessionConfiguration.music());
+  }
+
+  @override
+  Future<void> playSongs(List<Song> songs, {int? index, String? title}) async {
+    _queue.start(songs, index);
+    playingFrom.value = title;
+    if (await _load(_queue.current!)) await play();
+  }
+
+  @override
+  Future<void> play() async {
+    if (_queue.current == null) return;
+    if (_queue.finished && !await _load(_queue.restart()!)) return;
+    // just_audio završi ovaj Future tek kad sviranje stane.
+    unawaited(_player.play());
+  }
+
+  @override
+  Future<void> pause() => _player.pause();
+
+  @override
+  Future<void> seek(Duration position) {
+    _queue.resumeCurrent();
+    return _player.seek(position);
+  }
+
+  @override
+  Future<void> skipToNext() async {
+    final song = _queue.next();
+    if (song != null) await _load(song);
+  }
+
+  @override
+  Future<void> skipToPrevious() async {
+    final song = _player.position > const Duration(seconds: 3)
+        ? null
+        : _queue.previous();
+    if (song == null) {
+      await _player.seek(Duration.zero);
+    } else {
+      await _load(song);
+    }
+  }
+
+  @override
+  void setStopAfterCurrent(bool value) {
+    _queue.stopAfterCurrent = value;
+    stopAfterCurrent.value = value;
+  }
+
+  @override
+  void setShuffle(bool value) {
+    _queue.shuffle = value;
+    shuffle.value = value;
+  }
+
+  @override
+  void setRepeat(bool value) {
+    _queue.repeat = value;
+    repeat.value = value;
+  }
+
+  @override
+  Future<void> stop() async {
+    await _player.stop();
+    await super.stop();
+  }
+
+  @override
+  Future<void> onTaskRemoved() async {
+    if (!_player.playing) await stop();
+  }
+
+  Future<void> _onCompleted() async {
+    final stopping = _queue.stopAfterCurrent;
+    final next = _queue.completed();
+    stopAfterCurrent.value = false;
+    if (stopping) _stoppedAfterCurrent.add(null);
+    if (next == null) {
+      await _rewindAndPause();
+    } else {
+      // Player i dalje "svira", pa nova pjesma krene čim se učita.
+      await _load(next);
+    }
+  }
+
+  Future<void> _rewindAndPause() async {
+    await _player.pause();
+    await _player.seek(Duration.zero);
+  }
+
+  /// Učitava pjesmu, a datoteke koje se ne mogu otvoriti preskače.
+  /// Vraća `false` ako nema što svirati ili je u međuvremenu odabrana druga.
+  Future<bool> _load(Song song) async {
+    Song? candidate = song;
+    // Uz ponavljanje red nema kraja, pa se svaka pjesma pokuša samo jednom.
+    for (var tries = 0; candidate != null && tries < _queue.length; tries++) {
+      _show(candidate);
+      _loading++;
+      try {
+        await _player.setAudioSource(AudioSource.uri(candidate.uri));
+        return true;
+      } on PlayerInterruptedException {
+        return false;
+      } on PlayerException catch (error) {
+        debugPrint('Preskačem ${candidate.uri}: $error');
+        // Korisnik je dok se čekalo odabrao nešto drugo.
+        if (!identical(_queue.current, candidate)) return false;
+        candidate = _queue.next();
+      } finally {
+        _loading--;
+      }
+    }
+    await _player.pause();
+    return false;
+  }
+
+  void _show(Song song) {
+    currentSong.value = song;
+    mediaItem.add(
+      MediaItem(
+        id: song.uri.toString(),
+        title: song.title,
+        artist: song.artist,
+        album: song.album,
+        duration: song.duration,
+      ),
+    );
+  }
+
+  void _broadcastState() {
+    playbackState.add(
+      PlaybackState(
+        controls: [
+          MediaControl.skipToPrevious,
+          if (_player.playing) MediaControl.pause else MediaControl.play,
+          MediaControl.skipToNext,
+        ],
+        androidCompactActionIndices: const [0, 1, 2],
+        systemActions: const {MediaAction.seek},
+        processingState: switch (_player.processingState) {
+          ProcessingState.idle => AudioProcessingState.idle,
+          ProcessingState.loading => AudioProcessingState.loading,
+          ProcessingState.buffering => AudioProcessingState.buffering,
+          ProcessingState.ready => AudioProcessingState.ready,
+          ProcessingState.completed => AudioProcessingState.completed,
+        },
+        playing: _player.playing,
+        updatePosition: _player.position,
+        bufferedPosition: _player.bufferedPosition,
+        speed: _player.speed,
+      ),
+    );
+  }
+}

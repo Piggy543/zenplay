@@ -1,0 +1,253 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:zenplay/app.dart';
+import 'package:zenplay/library/song_library.dart';
+import 'package:zenplay/providers.dart';
+import 'package:zenplay/quiet/quiet_while_playing.dart';
+import 'package:zenplay/timer/sleep_timer.dart';
+
+import 'fakes.dart';
+
+void main() {
+  late FakeSongLibrary library;
+  late FakePlayback playback;
+  late FakeQuietMode quietMode;
+
+  setUp(() {
+    library = FakeSongLibrary();
+    playback = FakePlayback();
+    quietMode = FakeQuietMode();
+  });
+
+  Future<void> open(WidgetTester tester) async {
+    // Dovoljno visok ekran da player stane bez pomicanja.
+    tester.view
+      ..physicalSize = const Size(400, 900)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final preferences = await emptyPreferences();
+    final quiet = QuietWhilePlaying(quietMode, preferences, playback.isPlaying);
+    await quiet.refresh();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          songLibraryProvider.overrideWithValue(library),
+          playbackProvider.overrideWithValue(playback),
+          quietProvider.overrideWithValue(quiet),
+          preferencesProvider.overrideWithValue(preferences),
+          sleepTimerProvider.overrideWithValue(SleepTimer(playback)),
+        ],
+        child: const ZenPlayApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> openSongs(WidgetTester tester) async {
+    await open(tester);
+    await tester.tap(find.text('Sve pjesme'));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('dodir na pjesmu je pušta, a traka otvara player', (
+    tester,
+  ) async {
+    await openSongs(tester);
+    await tester.tap(find.text('Druga'));
+    await tester.pumpAndSettle();
+    expect(playback.currentSong.value, testSongs[1]);
+
+    await tester.tap(find.text('Druga').last);
+    await tester.pumpAndSettle();
+    expect(find.text('1:05'), findsOneWidget);
+
+    await tester.tap(find.text('Stani nakon ove pjesme'));
+    await tester.tap(find.text('Nasumično'));
+    await tester.tap(find.text('Ponavljaj'));
+    expect(playback.stopAfterCurrent.value, isTrue);
+    expect(playback.shuffle.value, isTrue);
+    expect(playback.repeat.value, isTrue);
+
+    await tester.tap(find.byTooltip('Pauziraj'));
+    await tester.pumpAndSettle();
+    expect(playback.isPlaying.value, isFalse);
+    expect(find.byTooltip('Sviraj'), findsOneWidget);
+  });
+
+  testWidgets('izrada, sviranje i brisanje playliste', (tester) async {
+    await open(tester);
+    await tester.tap(find.widgetWithText(FilledButton, 'Nova playlista'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Za spavanje');
+    await tester.pump();
+    await tester.tap(find.text('Spremi'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Odaberi pjesme'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Treća'));
+    await tester.enterText(find.byType(TextField), 'prv');
+    await tester.pumpAndSettle();
+    expect(find.text('Druga'), findsNothing);
+    await tester.tap(find.text('Prva'));
+    await tester.pump();
+    await tester.tap(find.text('Spremi'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Sviraj playlistu'));
+    await tester.pumpAndSettle();
+    expect(playback.queue, [testSongs[2], testSongs[0]]);
+    expect(playback.playingFrom.value, 'Za spavanje');
+
+    // Povlačenje prve pjesme ispod druge mijenja redoslijed.
+    await tester.timedDrag(
+      find.byIcon(Icons.drag_handle).first,
+      const Offset(0, 90),
+      const Duration(seconds: 1),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sviraj playlistu'));
+    expect(playback.queue, [testSongs[0], testSongs[2]]);
+
+    await tester.tap(find.byTooltip('Više mogućnosti'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Obriši playlistu'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Obriši'));
+    await tester.pumpAndSettle();
+    expect(find.text('Još nema playlista'), findsOneWidget);
+  });
+
+  testWidgets('obrisana datoteka je označena i ne svira', (tester) async {
+    await openSongs(tester);
+    for (final row in [0, 1]) {
+      await tester.tap(find.byTooltip('Dodaj na playlistu').at(row));
+      await tester.pumpAndSettle();
+      if (row == 0) {
+        await tester.tap(find.text('Nova playlista'));
+        await tester.pumpAndSettle();
+        await tester.enterText(find.byType(TextField), 'Vožnja');
+        await tester.pump();
+        await tester.tap(find.text('Spremi'));
+      } else {
+        await tester.tap(find.text('Vožnja'));
+      }
+      await tester.pumpAndSettle();
+    }
+
+    library.found = [testSongs[1]];
+    await tester.tap(find.byTooltip('Osvježi popis'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Playliste'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ListTile, 'Vožnja'));
+    await tester.pumpAndSettle();
+    expect(find.text('Datoteke više nema na mobitelu'), findsOneWidget);
+    await tester.tap(find.text('Sviraj playlistu'));
+    expect(playback.queue, [testSongs[1]]);
+  });
+
+  testWidgets('timer prima točan broj minuta i može se poništiti', (
+    tester,
+  ) async {
+    await openSongs(tester);
+    await tester.tap(find.text('Prva'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Prva').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Timer'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField), '3,5');
+    await tester.pump();
+    expect(find.text('= 3 min 30 s'), findsOneWidget);
+    await tester.tap(find.text('Pokreni timer'));
+    await tester.pump();
+    expect(find.text('3:30'), findsOneWidget);
+
+    await tester.tap(find.text('Poništi timer'));
+    await tester.pumpAndSettle();
+    expect(find.text('3:30'), findsNothing);
+  });
+
+  testWidgets('traži dopuštenje pa prikazuje pjesme', (tester) async {
+    library.granted = false;
+    await openSongs(tester);
+    expect(find.text('Prva'), findsNothing);
+
+    await tester.tap(find.text('Dopusti'));
+    await tester.pumpAndSettle();
+    expect(find.text('Prva'), findsOneWidget);
+  });
+
+  testWidgets('odbijeno dopuštenje vodi u postavke', (tester) async {
+    library
+      ..granted = false
+      ..answer = MusicPermission.blocked;
+    await openSongs(tester);
+    await tester.tap(find.text('Dopusti'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Otvori postavke'));
+    expect(library.settingsOpened, 1);
+
+    library.granted = true;
+    tester.binding
+      ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+      ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(find.text('Prva'), findsOneWidget);
+  });
+
+  testWidgets('bez pjesama objašnjava što napraviti', (tester) async {
+    library.found = [];
+    await openSongs(tester);
+    expect(find.text('Nema pjesama'), findsOneWidget);
+  });
+
+  testWidgets('nakon greške se može pokušati ponovno', (tester) async {
+    library.error = StateError('nema baze');
+    await openSongs(tester);
+    expect(find.text('Popis pjesama nije učitan'), findsOneWidget);
+
+    library.error = null;
+    await tester.tap(find.text('Pokušaj ponovno'));
+    await tester.pumpAndSettle();
+    expect(find.text('Prva'), findsOneWidget);
+  });
+
+  testWidgets('utišavanje objašnjava dopuštenje i otvara postavke', (
+    tester,
+  ) async {
+    quietMode.access = false;
+    await open(tester);
+    await tester.tap(find.byTooltip('Postavke'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(Switch));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Otvori postavke'));
+    await tester.pumpAndSettle();
+    expect(quietMode.settingsOpened, 1);
+    expect(quietMode.calls, isEmpty);
+  });
+
+  testWidgets('utišavanje je nedostupno na starijem Androidu', (tester) async {
+    quietMode.supported = false;
+    await open(tester);
+    await tester.tap(find.byTooltip('Postavke'));
+    await tester.pumpAndSettle();
+    expect(find.text('Radi na Androidu 10 i novijem.'), findsOneWidget);
+    expect(tester.widget<Switch>(find.byType(Switch)).onChanged, isNull);
+  });
+
+  testWidgets('odabrani izgled vrijedi odmah', (tester) async {
+    await open(tester);
+    await tester.tap(find.byTooltip('Postavke'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Tamni'));
+    await tester.pumpAndSettle();
+    final context = tester.element(find.text('Izgled'));
+    expect(Theme.of(context).brightness, Brightness.dark);
+  });
+}

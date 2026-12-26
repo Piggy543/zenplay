@@ -1,0 +1,112 @@
+#!/usr/bin/env bash
+# Pokreće provjeru sviranja na uključenom emulatoru i sprema slike aplikacije.
+# Upotreba: tool/emulator_test.sh <release.apk> <mapa za slike>
+set -euo pipefail
+apk=$1
+out=$2
+songs=$(mktemp -d)
+mkdir -p "$out"
+trap 'adb logcat -d > "$out/logcat.txt" || true' EXIT
+
+# Test javlja kad treba ugasiti ekran (KEYCODE_SLEEP).
+adb logcat -c
+(
+  grep -m1 'ZENPLAY_UGASI_EKRAN' < <(adb logcat) > /dev/null
+  adb shell input keyevent 223
+) &
+timeout 900 flutter test integration_test/playback_test.dart
+
+# Release verzija: prave datoteke iz mape Music i slike u obje teme.
+adb shell input keyevent 224
+adb shell wm dismiss-keyguard
+adb uninstall hr.zenplay.app > /dev/null || true
+adb install "$apk"
+python3 - "$songs" <<'PY'
+import math, struct, sys, wave
+for name, hz in [("Jutarnja kava", 330), ("Lagana šetnja", 440), ("Večernji mir", 550)]:
+    with wave.open(f"{sys.argv[1]}/{name}.wav", "wb") as f:
+        f.setparams((1, 2, 22050, 0, "NONE", ""))
+        f.writeframes(b"".join(
+            struct.pack("<h", int(6000 * math.sin(2 * math.pi * hz * i / 22050)))
+            for i in range(22050 * 60)))
+PY
+adb shell mkdir -p /sdcard/Music
+for song in "$songs"/*.wav; do adb push "$song" /sdcard/Music/; done
+adb shell content call --uri content://media --method scan_volume --arg external_primary
+tap() { # <tekst ili opis elementa>
+  adb shell uiautomator dump /sdcard/ekran.xml > /dev/null
+  local point
+  point=$(adb exec-out cat /sdcard/ekran.xml | python3 -c '
+import re, sys
+import xml.etree.ElementTree as ET
+for node in ET.fromstring(sys.stdin.read()).iter("node"):
+    if sys.argv[1] in node.get("content-desc", "") + node.get("text", ""):
+        x1, y1, x2, y2 = map(int, re.findall(r"\d+", node.get("bounds")))
+        print((x1 + x2) // 2, (y1 + y2) // 2)
+        break
+' "$1")
+  [ -n "$point" ] || { echo "Nema na ekranu: $1"; return 1; }
+  # shellcheck disable=SC2086
+  adb shell input tap $point
+  sleep 2
+}
+shot() { adb exec-out screencap -p > "$out/$1.png"; }
+adb shell am start -W -n hr.zenplay.app/hr.zenplay.zenplay.MainActivity
+sleep 5
+shot 1-dopustenje
+adb shell am force-stop hr.zenplay.app
+adb shell pm grant hr.zenplay.app android.permission.READ_MEDIA_AUDIO
+adb shell cmd uimode night yes
+adb shell am start -W -n hr.zenplay.app/hr.zenplay.zenplay.MainActivity
+sleep 5
+shot 2-popis-tamna
+# Dok svira, ekran se stalno mijenja pa ga uiautomator ne može pročitati. Zato se
+# postavke uključuju prije, a sviranjem se dalje upravlja tipkama slušalica.
+adb shell cmd notification allow_dnd hr.zenplay.app
+tap Postavke
+tap 'Utišaj druge aplikacije'
+shot 6-postavke
+adb shell input keyevent 4
+sleep 2
+tap 'Sve pjesme'
+tap 'Jutarnja kava'
+sleep 6
+shot 3-sviranje-tamna
+adb shell cmd uimode night no
+sleep 3
+shot 4-sviranje-svijetla
+adb shell cmd statusbar expand-notifications
+sleep 3
+shot 5-obavijest
+adb shell input keyevent 223
+sleep 8
+adb shell dumpsys media_session > "$out/media_session.txt"
+# S ugašenim ekranom glazba i dalje svira.
+grep -A25 'hr.zenplay.app' "$out/media_session.txt" | grep -qE 'state=(PLAYING|3)'
+
+# Utišavanje drugih aplikacija mora prestati na pauzu i nakon rušenja.
+expect_zen() { # <0|1> <najviše sekundi> <opis>
+  for _ in $(seq "$2"); do
+    if [ "$(adb shell settings get global zen_mode | tr -d '\r')" = "$1" ]; then
+      echo "U redu: $3"
+      return
+    fi
+    sleep 1
+  done
+  echo "Neuspjeh: $3"
+  echo "Sviranje:"
+  adb shell dumpsys media_session | grep -E 'Media button session|package=|state=PlaybackState' | head -8
+  echo "Pravila načina Ne ometaj:"
+  adb shell dumpsys notification | grep -E 'hr.zenplay' | grep -iE 'zen|condition|automatic' | cut -c1-700 | tail -12
+  adb logcat -d | grep -E 'ZenPlay|MediaSessionService|ZenLog' | tail -15
+  return 1
+}
+expect_zen 1 10 'dok svira, drugi zvukovi su utišani'
+adb shell cmd media_session dispatch pause
+expect_zen 0 10 'pauza vraća zvukove'
+adb shell cmd media_session dispatch play
+expect_zen 1 10 'nastavak ih opet utiša'
+adb root > /dev/null
+adb wait-for-device
+adb shell 'kill -9 $(pidof hr.zenplay.app)'
+expect_zen 0 300 'nakon rušenja zvukovi se vrate sami'
