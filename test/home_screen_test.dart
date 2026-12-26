@@ -4,24 +4,34 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zenplay/app.dart';
 import 'package:zenplay/library/song_library.dart';
 import 'package:zenplay/providers.dart';
+import 'package:zenplay/quiet/quiet_while_playing.dart';
 
 import 'fakes.dart';
 
 void main() {
   late FakeSongLibrary library;
   late FakePlayback playback;
+  late FakeQuietMode quietMode;
 
   setUp(() {
     library = FakeSongLibrary();
     playback = FakePlayback();
+    quietMode = FakeQuietMode();
   });
 
   Future<void> open(WidgetTester tester) async {
+    final quiet = QuietWhilePlaying(
+      quietMode,
+      await emptyPreferences(),
+      playback.isPlaying,
+    );
+    await quiet.refresh();
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
           songLibraryProvider.overrideWithValue(library),
           playbackProvider.overrideWithValue(playback),
+          quietProvider.overrideWithValue(quiet),
         ],
         child: const ZenPlayApp(),
       ),
@@ -92,5 +102,29 @@ void main() {
     await tester.tap(find.text('Pokušaj ponovno'));
     await tester.pumpAndSettle();
     expect(find.text('Prva'), findsOneWidget);
+  });
+
+  testWidgets('utišavanje objašnjava dopuštenje i otvara postavke', (
+    tester,
+  ) async {
+    quietMode.access = false;
+    await open(tester);
+    await tester.tap(find.byTooltip('Postavke'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(Switch));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Otvori postavke'));
+    await tester.pumpAndSettle();
+    expect(quietMode.settingsOpened, 1);
+    expect(quietMode.calls, isEmpty);
+  });
+
+  testWidgets('utišavanje je nedostupno na starijem Androidu', (tester) async {
+    quietMode.supported = false;
+    await open(tester);
+    await tester.tap(find.byTooltip('Postavke'));
+    await tester.pumpAndSettle();
+    expect(find.text('Radi na Androidu 10 i novijem.'), findsOneWidget);
+    expect(tester.widget<Switch>(find.byType(Switch)).onChanged, isNull);
   });
 }

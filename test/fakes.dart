@@ -1,7 +1,11 @@
 import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
+import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 import 'package:zenplay/audio/playback.dart';
 import 'package:zenplay/library/song.dart';
 import 'package:zenplay/library/song_library.dart';
+import 'package:zenplay/quiet/quiet_mode.dart';
 
 final testSongs = [
   for (final (index, title) in ['Prva', 'Druga', 'Treća'].indexed)
@@ -69,4 +73,31 @@ class FakePlayback implements Playback {
 
   @override
   void setStopAfterCurrent(bool value) => stopAfterCurrent.value = value;
+}
+
+class FakeQuietMode implements QuietMode {
+  bool supported = true;
+  bool access = true;
+  int settingsOpened = 0;
+  final List<bool> calls = [];
+
+  @override
+  Future<bool> isSupported() async => supported;
+
+  @override
+  Future<bool> hasAccess() async => access;
+
+  @override
+  Future<void> openAccessSettings() async => settingsOpened++;
+
+  @override
+  Future<void> setActive(bool active) async => calls.add(active);
+}
+
+Future<SharedPreferencesWithCache> emptyPreferences() {
+  SharedPreferencesAsyncPlatform.instance =
+      InMemorySharedPreferencesAsync.empty();
+  return SharedPreferencesWithCache.create(
+    cacheOptions: const SharedPreferencesWithCacheOptions(),
+  );
 }

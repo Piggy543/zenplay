@@ -6,6 +6,7 @@ import '../library/song_library.dart';
 import '../providers.dart';
 import 'message_view.dart';
 import 'player_panel.dart';
+import 'settings_screen.dart';
 import 'song_list.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
@@ -48,6 +49,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               onPressed: () => ref.invalidate(songsProvider),
               icon: const Icon(Icons.refresh),
             ),
+          IconButton(
+            tooltip: l10n.settings,
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const SettingsScreen()),
+            ),
+            icon: const Icon(Icons.settings_outlined),
+          ),
         ],
       ),
       body: switch (permission.value) {

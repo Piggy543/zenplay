@@ -14,6 +14,8 @@ concurrency:
 
 env:
   FLUTTER_VERSION: 3.50.4
+  # Bez ovoga avdmanager i emulator gledaju u različite mape.
+  ANDROID_AVD_HOME: /home/runner/.android/avd
 
 jobs:
   kod:
@@ -57,12 +59,13 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
+          mkdir -p "$ANDROID_AVD_HOME" slike
           tools="$ANDROID_HOME/cmdline-tools/latest/bin"
           image="system-images;android-35;google_apis;x86_64"
           (yes || true) | "$tools/sdkmanager" --install emulator "$image" > /dev/null
           echo no | "$tools/avdmanager" create avd --name zenplay --device pixel_6 --package "$image"
-          nohup "$ANDROID_HOME/emulator/emulator" -avd zenplay -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > "$RUNNER_TEMP/emulator.log" 2>&1 &
-          timeout 600 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
+          nohup "$ANDROID_HOME/emulator/emulator" -avd zenplay -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > slike/emulator.log 2>&1 &
+          timeout 420 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
       - name: Proba sviranja
         run: tool/emulator_test.sh build/app/outputs/flutter-apk/app-release.apk slike
       - uses: actions/upload-artifact@v4

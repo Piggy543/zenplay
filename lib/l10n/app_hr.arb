@@ -23,5 +23,13 @@
   "nextSong": "Sljedeća pjesma",
   "previousSong": "Prethodna pjesma",
   "songPosition": "Mjesto u pjesmi",
+  "settings": "Postavke",
+  "quietTitle": "Utišaj druge aplikacije dok svira",
+  "quietBody": "Obavijesti drugih aplikacija stižu bez zvuka. Pozivi i alarmi i dalje zvone. Kad glazba stane, zvukovi se vrate.",
+  "quietUnsupported": "Radi na Androidu 10 i novijem.",
+  "quietAccessTitle": "Treba još jedno dopuštenje",
+  "quietAccessBody": "Android utišavanje drugih aplikacija dopušta samo uz pristup načinu Ne ometaj. Na sljedećem ekranu uključi ga za ZenPlay pa se vrati ovamo.",
+  "quietAccessOpen": "Otvori postavke",
+  "cancel": "Odustani",
   "notificationChannel": "Sviranje glazbe"
 }

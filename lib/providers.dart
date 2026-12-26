@@ -3,10 +3,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'audio/playback.dart';
 import 'library/song.dart';
 import 'library/song_library.dart';
+import 'quiet/quiet_while_playing.dart';
 
 /// Postavlja se u main.dart, jer se player pokreće prije aplikacije.
 final playbackProvider = Provider<Playback>(
   (ref) => throw UnimplementedError('playbackProvider nije postavljen'),
+);
+
+/// Postavlja se u main.dart, jer radi i kad ekran nije otvoren.
+final quietProvider = Provider<QuietWhilePlaying>(
+  (ref) => throw UnimplementedError('quietProvider nije postavljen'),
 );
 
 final songLibraryProvider = Provider<SongLibrary>(

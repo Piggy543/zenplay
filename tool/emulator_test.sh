@@ -59,3 +59,52 @@ sleep 8
 adb shell dumpsys media_session > "$out/media_session.txt"
 # S ugašenim ekranom glazba i dalje svira.
 grep -A25 'hr.zenplay.app' "$out/media_session.txt" | grep -qE 'state=(PLAYING|3)'
+
+# Utišavanje drugih aplikacija mora prestati na pauzu i nakon rušenja.
+expect_zen() { # <0|1> <najviše sekundi> <opis>
+  for _ in $(seq "$2"); do
+    if [ "$(adb shell settings get global zen_mode | tr -d '\r')" = "$1" ]; then
+      echo "U redu: $3"
+      return
+    fi
+    sleep 1
+  done
+  echo "Neuspjeh: $3"
+  return 1
+}
+tap() { # <tekst ili opis elementa>
+  adb shell uiautomator dump /sdcard/ekran.xml > /dev/null
+  local point
+  point=$(adb exec-out cat /sdcard/ekran.xml | python3 -c '
+import re, sys
+import xml.etree.ElementTree as ET
+for node in ET.fromstring(sys.stdin.read()).iter("node"):
+    if sys.argv[1] in node.get("content-desc", "") + node.get("text", ""):
+        x1, y1, x2, y2 = map(int, re.findall(r"\d+", node.get("bounds")))
+        print((x1 + x2) // 2, (y1 + y2) // 2)
+        break
+' "$1")
+  [ -n "$point" ] || { echo "Nema na ekranu: $1"; return 1; }
+  # shellcheck disable=SC2086
+  adb shell input tap $point
+  sleep 2
+}
+adb shell input keyevent 224
+adb shell wm dismiss-keyguard
+adb shell cmd statusbar collapse
+sleep 2
+adb shell cmd notification allow_dnd hr.zenplay.app
+tap Postavke
+tap 'Utišaj druge aplikacije'
+shot 6-postavke
+expect_zen 1 10 'dok svira, drugi zvukovi su utišani'
+adb shell input keyevent 4
+sleep 2
+tap Pauziraj
+expect_zen 0 10 'pauza vraća zvukove'
+tap Sviraj
+expect_zen 1 10 'nastavak ih opet utiša'
+adb root > /dev/null
+adb wait-for-device
+adb shell 'kill -9 $(pidof hr.zenplay.app)'
+expect_zen 0 300 'nakon rušenja zvukovi se vrate sami'

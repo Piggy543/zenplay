@@ -20,6 +20,10 @@ class ZenAudioHandler extends BaseAudioHandler implements Playback {
       (_) => _broadcastState(),
       onError: (Object error) => debugPrint('Greška pri sviranju: $error'),
     );
+    // Datoteka je nestala usred pjesme: player bi inače ostao "svirati" tišinu.
+    _player.errorStream.listen((_) {
+      if (_loading == 0) unawaited(_player.pause());
+    });
     _player.playingStream.listen((playing) {
       isPlaying.value = playing;
       _broadcastState();
@@ -32,6 +36,9 @@ class ZenAudioHandler extends BaseAudioHandler implements Playback {
   // Player se sam pauzira pri pozivu i odspajanju slušalica.
   final _player = AudioPlayer();
   final _queue = PlayQueue();
+
+  /// Broj učitavanja u tijeku. Greške pri učitavanju rješava [_load].
+  int _loading = 0;
 
   @override
   final ValueNotifier<Song?> currentSong = ValueNotifier<Song?>(null);
@@ -123,6 +130,7 @@ class ZenAudioHandler extends BaseAudioHandler implements Playback {
     Song? candidate = song;
     while (candidate != null) {
       _show(candidate);
+      _loading++;
       try {
         await _player.setAudioSource(AudioSource.uri(candidate.uri));
         return true;
@@ -133,6 +141,8 @@ class ZenAudioHandler extends BaseAudioHandler implements Playback {
         // Korisnik je dok se čekalo odabrao nešto drugo.
         if (!identical(_queue.current, candidate)) return false;
         candidate = _queue.next();
+      } finally {
+        _loading--;
       }
     }
     await _player.pause();

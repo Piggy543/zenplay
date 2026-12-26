@@ -1,0 +1,81 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../l10n/app_localizations.dart';
+import '../providers.dart';
+
+class SettingsScreen extends ConsumerStatefulWidget {
+  const SettingsScreen({super.key});
+
+  @override
+  ConsumerState<SettingsScreen> createState() => _SettingsScreenState();
+}
+
+class _SettingsScreenState extends ConsumerState<SettingsScreen> {
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(
+      onResume: () => ref.read(quietProvider).refresh(),
+    );
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  Future<void> _setQuiet(bool value) async {
+    final quiet = ref.read(quietProvider);
+    if (await quiet.setEnabled(value) || !mounted) return;
+    final open = await showDialog<bool>(
+      context: context,
+      builder: (context) {
+        final l10n = AppLocalizations.of(context);
+        return AlertDialog(
+          title: Text(l10n.quietAccessTitle),
+          content: Text(l10n.quietAccessBody),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: Text(l10n.cancel),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: Text(l10n.quietAccessOpen),
+            ),
+          ],
+        );
+      },
+    );
+    if (open ?? false) await quiet.requestAccess();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final quiet = ref.watch(quietProvider);
+    return Scaffold(
+      appBar: AppBar(title: Text(l10n.settings)),
+      body: ListView(
+        children: [
+          ValueListenableBuilder(
+            valueListenable: quiet.enabled,
+            builder: (context, enabled, _) => SwitchListTile(
+              secondary: const Icon(Icons.notifications_paused_outlined),
+              title: Text(l10n.quietTitle),
+              subtitle: Text(
+                quiet.supported ? l10n.quietBody : l10n.quietUnsupported,
+              ),
+              value: enabled,
+              onChanged: quiet.supported ? _setQuiet : null,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
