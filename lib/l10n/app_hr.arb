@@ -1,0 +1,27 @@
+{
+  "@@locale": "hr",
+  "appTitle": "ZenPlay",
+  "allSongs": "Sve pjesme",
+  "songCount": "{count, plural, one{{count} pjesma} few{{count} pjesme} other{{count} pjesama}}",
+  "@songCount": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "unknownArtist": "Nepoznat izvođač",
+  "refresh": "Osvježi popis",
+  "permissionTitle": "Dopusti pristup glazbi",
+  "permissionBody": "ZenPlay svira pjesme spremljene na mobitelu. Treba mu samo dopuštenje za čitanje glazbe.",
+  "permissionAllow": "Dopusti",
+  "permissionBlockedBody": "Pristup glazbi je isključen. Uključi ga u postavkama aplikacije, pod Dopuštenja.",
+  "permissionOpenSettings": "Otvori postavke",
+  "noSongsTitle": "Nema pjesama",
+  "noSongsBody": "Na mobitelu nije pronađena glazba. Kopiraj pjesme u mapu Music pa osvježi popis.",
+  "loadErrorTitle": "Popis pjesama nije učitan",
+  "tryAgain": "Pokušaj ponovno",
+  "stopAfterThisSong": "Stani nakon ove pjesme",
+  "play": "Sviraj",
+  "pause": "Pauziraj",
+  "nextSong": "Sljedeća pjesma",
+  "previousSong": "Prethodna pjesma",
+  "songPosition": "Mjesto u pjesmi",
+  "notificationChannel": "Sviranje glazbe"
+}

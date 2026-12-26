@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ikone iz obavijesti dohvaćaju se po imenu, pa ih release build inače izbaci. -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:keep="@drawable/*"/>
