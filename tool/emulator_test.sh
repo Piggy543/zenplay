@@ -102,9 +102,9 @@ expect_zen() { # <0|1> <najviše sekundi> <opis>
   return 1
 }
 expect_zen 1 10 'dok svira, drugi zvukovi su utišani'
-adb shell input keyevent 127
+adb shell cmd media_session dispatch pause
 expect_zen 0 10 'pauza vraća zvukove'
-adb shell input keyevent 126
+adb shell cmd media_session dispatch play
 expect_zen 1 10 'nastavak ih opet utiša'
 adb root > /dev/null
 adb wait-for-device
