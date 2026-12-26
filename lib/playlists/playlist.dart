@@ -44,7 +44,8 @@ class SongFinder {
   final Map<int, Song> _byId = {};
   final Map<Object, Song> _byTags = {};
 
-  static Object _tags(Song song) => (song.title, song.artist, song.duration);
+  static Object _tags(Song song) =>
+      (song.fileTitle, song.artist, song.duration);
 
   /// `null` ako datoteke više nema.
   Song? findOnDevice(Song saved) => _byId[saved.id] ?? _byTags[_tags(saved)];

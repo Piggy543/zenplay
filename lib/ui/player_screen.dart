@@ -7,6 +7,7 @@ import '../l10n/app_localizations.dart';
 import '../library/song.dart';
 import '../providers.dart';
 import 'play_button.dart';
+import 'sliding_text.dart';
 import 'song_progress.dart';
 import 'timer_screen.dart';
 
@@ -57,12 +58,14 @@ class _Player extends StatelessWidget {
       children: [
         Center(child: _Record(record)),
         const SizedBox(height: 20),
-        Text(
-          song.title,
-          style: theme.textTheme.titleLarge,
-          textAlign: TextAlign.center,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
+        ValueListenableBuilder(
+          valueListenable: playback.isPlaying,
+          builder: (context, playing, _) => SlidingText(
+            song.title,
+            sliding: playing,
+            style: theme.textTheme.titleLarge,
+            textAlign: TextAlign.center,
+          ),
         ),
         const SizedBox(height: 4),
         Text(

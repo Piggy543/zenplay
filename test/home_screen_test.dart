@@ -1,7 +1,10 @@
+import 'dart:math';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenplay/app.dart';
+import 'package:zenplay/library/song.dart';
 import 'package:zenplay/library/song_library.dart';
 import 'package:zenplay/providers.dart';
 import 'package:zenplay/quiet/quiet_while_playing.dart';
@@ -13,6 +16,10 @@ void main() {
   late FakeSongLibrary library;
   late FakePlayback playback;
   late FakeQuietMode quietMode;
+  final dialogField = find.descendant(
+    of: find.byType(AlertDialog),
+    matching: find.byType(TextField),
+  );
 
   setUp(() {
     library = FakeSongLibrary();
@@ -127,7 +134,7 @@ void main() {
       if (row == 0) {
         await tester.tap(find.text('Nova playlista'));
         await tester.pumpAndSettle();
-        await tester.enterText(find.byType(TextField), 'Vožnja');
+        await tester.enterText(dialogField, 'Vožnja');
         await tester.pump();
         await tester.tap(find.text('Spremi'));
       } else {
@@ -249,5 +256,85 @@ void main() {
     await tester.pumpAndSettle();
     final context = tester.element(find.text('Izgled'));
     expect(Theme.of(context).brightness, Brightness.dark);
+  });
+
+  testWidgets('pretraga u svim pjesmama pušta pronađenu pjesmu', (
+    tester,
+  ) async {
+    await openSongs(tester);
+    await tester.enterText(find.byType(TextField), 'treca');
+    await tester.pumpAndSettle();
+    expect(find.text('Prva'), findsNothing);
+    await tester.tap(find.text('Treća'));
+    await tester.pumpAndSettle();
+    expect(playback.currentSong.value, testSongs[2]);
+    expect(playback.queue, testSongs);
+
+    await tester.enterText(find.byType(TextField), 'xyz');
+    await tester.pumpAndSettle();
+    expect(find.text('Nema takve pjesme'), findsOneWidget);
+    await tester.tap(find.byTooltip('Očisti pretragu'));
+    await tester.pumpAndSettle();
+    expect(find.text('Prva'), findsOneWidget);
+  });
+
+  testWidgets('preimenovana pjesma se vidi u popisu i u playeru', (
+    tester,
+  ) async {
+    await openSongs(tester);
+    await tester.tap(find.text('Prva'));
+    await tester.pumpAndSettle();
+
+    Future<void> rename(String name) async {
+      await tester.tap(find.byTooltip('Preimenuj pjesmu').last);
+      await tester.pumpAndSettle();
+      await tester.enterText(dialogField, name);
+      await tester.pump();
+      await tester.tap(find.text('Spremi'));
+      await tester.pumpAndSettle();
+    }
+
+    // Zadnja u popisu je Treća.
+    await rename('Druga');
+    expect(
+      find.text('U istoj mapi već postoji datoteka s tim nazivom'),
+      findsOneWidget,
+    );
+    library.allowRename = false;
+    await rename('Čaj');
+    expect(find.text('Naziv nije promijenjen'), findsOneWidget);
+    expect(find.text('Treća'), findsOneWidget);
+
+    library.allowRename = true;
+    await tester.tap(find.text('Treća'));
+    await rename('Čaj');
+    expect(find.text('Treća'), findsNothing);
+    expect(find.text('Čaj'), findsNWidgets(2));
+    expect(playback.currentSong.value!.title, 'Čaj');
+  });
+
+  testWidgets('dugačak naziv klizi do kraja dok pjesma svira', (tester) async {
+    const title = 'Izvođač s dugim imenom - Pjesma s još dužim nazivom (uživo)';
+    library.found = [Song(id: 1, uri: Uri(), title: title)];
+    await openSongs(tester);
+    await tester.tap(find.text(title));
+    await tester.pump();
+    await tester.pump();
+
+    final sliding = find.text(title).last;
+    final before = tester.getTopLeft(sliding).dx;
+    final screen = tester.getRect(find.byType(Scaffold).first);
+    expect(tester.getTopRight(sliding).dx, greaterThan(screen.right));
+    var end = double.infinity;
+    for (var i = 0; i < 60; i++) {
+      await tester.pump(const Duration(milliseconds: 500));
+      end = min(end, tester.getTopRight(sliding).dx);
+    }
+    expect(end, lessThan(screen.right));
+
+    // Na pauzi miruje, pa se testni ekran može smiriti.
+    playback.isPlaying.value = false;
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(find.text(title).last).dx, before);
   });
 }

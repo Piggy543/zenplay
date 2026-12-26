@@ -63,6 +63,20 @@ class Playlists extends Notifier<List<Playlist>> {
     return list.copyWith(songs: songs);
   });
 
+  /// Pjesma je preimenovana, pa se na svim playlistama zamjenjuje novom.
+  void replaceSong(Song old, Song renamed) {
+    final finder = SongFinder([old]);
+    _save([
+      for (final list in state)
+        list.copyWith(
+          songs: [
+            for (final saved in list.songs)
+              finder.findOnDevice(saved) == null ? saved : renamed,
+          ],
+        ),
+    ]);
+  }
+
   void _update(int id, Playlist Function(Playlist) change) =>
       _save([for (final list in state) list.id == id ? change(list) : list]);
 

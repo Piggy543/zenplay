@@ -35,6 +35,11 @@ class PlayQueue {
     _arrange(index ?? (_shuffle ? _random.nextInt(songs.length) : 0));
   }
 
+  /// Zamjenjuje podatke o pjesmi, a redoslijed i mjesto ostaju isti.
+  void replace(Song renamed) => _songs = List.unmodifiable([
+    for (final song in _songs) song.id == renamed.id ? renamed : song,
+  ]);
+
   bool get shuffle => _shuffle;
 
   /// Trenutna pjesma ostaje, a mijenja se samo ono što dolazi nakon nje.

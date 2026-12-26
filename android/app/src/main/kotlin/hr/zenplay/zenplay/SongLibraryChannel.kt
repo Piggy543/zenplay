@@ -24,6 +24,7 @@ class SongLibraryChannel(
     messenger: BinaryMessenger,
 ) : MethodChannel.MethodCallHandler {
     private val mainThread = Handler(Looper.getMainLooper())
+    private val renamer = SongRenamer(activity)
     private var pendingPermission: MethodChannel.Result? = null
 
     init {
@@ -44,6 +45,12 @@ class SongLibraryChannel(
                 result.success(null)
             }
             "songs" -> querySongs(activity.applicationContext, result)
+            "rename" ->
+                renamer.rename(
+                    call.argument<Number>("id")!!.toLong(),
+                    call.argument<String>("name")!!,
+                    result,
+                )
             else -> result.notImplemented()
         }
     }
@@ -82,6 +89,9 @@ class SongLibraryChannel(
             },
         )
     }
+
+    fun onActivityResult(requestCode: Int, resultCode: Int) =
+        renamer.onActivityResult(requestCode, resultCode)
 
     private fun querySongs(context: Context, result: MethodChannel.Result) {
         thread(name = "songs") {

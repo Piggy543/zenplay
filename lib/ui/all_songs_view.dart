@@ -7,6 +7,8 @@ import '../library/song_library.dart';
 import '../providers.dart';
 import 'add_to_playlist.dart';
 import 'message_view.dart';
+import 'rename_song.dart';
+import 'searchable_songs.dart';
 import 'song_tile.dart';
 
 /// Sve pjesme s mobitela, uz traženje dopuštenja kad ga nema.
@@ -20,21 +22,31 @@ class AllSongsView extends ConsumerWidget {
       final playback = ref.watch(playbackProvider);
       return ValueListenableBuilder(
         valueListenable: playback.currentSong,
-        builder: (context, current, _) => ListView.builder(
-          itemCount: songs.length,
-          itemBuilder: (context, index) {
-            final song = songs[index];
-            return SongTile(
-              song: song,
-              playing: song.id == current?.id,
-              onTap: () => playback.playSongs(songs, index: index),
-              trailing: IconButton(
-                tooltip: l10n.addToPlaylist,
-                onPressed: () => showAddToPlaylist(context, song),
-                icon: const Icon(Icons.playlist_add),
-              ),
-            );
-          },
+        builder: (context, current, _) => SearchableSongs(
+          songs: songs,
+          itemBuilder: (context, song) => SongTile(
+            song: song,
+            playing: song.id == current?.id,
+            // Nakon pronađene pjesme sviranje se nastavlja cijelim popisom.
+            onTap: () => playback.playSongs(songs, index: songs.indexOf(song)),
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                IconButton(
+                  tooltip: l10n.addToPlaylist,
+                  visualDensity: VisualDensity.compact,
+                  onPressed: () => showAddToPlaylist(context, song),
+                  icon: const Icon(Icons.playlist_add),
+                ),
+                IconButton(
+                  tooltip: l10n.renameSong,
+                  visualDensity: VisualDensity.compact,
+                  onPressed: () => renameSong(context, ref, song),
+                  icon: const Icon(Icons.edit_outlined, size: 20),
+                ),
+              ],
+            ),
+          ),
         ),
       );
     },

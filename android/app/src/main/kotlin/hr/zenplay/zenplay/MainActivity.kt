@@ -1,5 +1,6 @@
 package hr.zenplay.zenplay
 
+import android.content.Intent
 import com.ryanheise.audioservice.AudioServiceActivity
 import io.flutter.embedding.engine.FlutterEngine
 import java.lang.ref.WeakReference
@@ -24,6 +25,12 @@ class MainActivity : AudioServiceActivity() {
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         songLibrary?.onPermissionResult(requestCode)
+    }
+
+    @Deprecated("Flutter i dalje koristi ovaj način")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        songLibrary?.onActivityResult(requestCode, resultCode)
     }
 
     private companion object {

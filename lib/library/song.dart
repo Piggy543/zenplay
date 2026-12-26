@@ -3,10 +3,11 @@ class Song {
     required this.id,
     required this.uri,
     required this.title,
+    String? fileTitle,
     this.artist,
     this.album,
     this.duration = Duration.zero,
-  });
+  }) : fileTitle = fileTitle ?? title;
 
   factory Song.fromMap(Map<Object?, Object?> map) => Song(
     id: map['id']! as int,
@@ -20,15 +21,30 @@ class Song {
   Map<String, Object?> toMap() => {
     'id': id,
     'uri': uri.toString(),
-    'title': title,
+    'title': fileTitle,
     'artist': artist,
     'album': album,
     'durationMs': duration.inMilliseconds,
   };
 
+  Song named(String name) => Song(
+    id: id,
+    uri: uri,
+    title: name,
+    fileTitle: fileTitle,
+    artist: artist,
+    album: album,
+    duration: duration,
+  );
+
   final int id;
   final Uri uri;
+
+  /// Naziv koji se prikazuje: zadao ga je korisnik ili je jednak [fileTitle].
   final String title;
+
+  /// Naslov koji Android čita iz datoteke.
+  final String fileTitle;
   final String? artist;
   final String? album;
   final Duration duration;

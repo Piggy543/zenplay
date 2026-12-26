@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'audio/playback.dart';
 import 'library/song.dart';
 import 'library/song_library.dart';
+import 'library/song_names.dart';
 import 'quiet/quiet_while_playing.dart';
 import 'timer/sleep_timer.dart';
 
@@ -60,7 +61,10 @@ class PermissionNotifier extends AsyncNotifier<MusicPermission> {
 }
 
 final songsProvider = FutureProvider<List<Song>>(
-  (ref) => ref.watch(songLibraryProvider).songs(),
+  (ref) async {
+    final names = ref.watch(songNamesProvider);
+    return applyNames(await ref.watch(songLibraryProvider).songs(), names);
+  },
   // Greška se odmah prikaže uz gumb za ponovni pokušaj.
   retry: (_, _) => null,
 );

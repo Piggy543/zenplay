@@ -141,4 +141,12 @@ void main() {
     expect(queue.previous(), isNull);
     expect(queue.completed(), isNull);
   });
+
+  test('preimenovanje ne mijenja mjesto u redu', () {
+    final queue = PlayQueue()
+      ..start(testSongs, 1)
+      ..replace(testSongs[1].named('Nova'));
+    expect(queue.current!.title, 'Nova');
+    expect(queue.next(), testSongs[2]);
+  });
 }

@@ -15,6 +15,10 @@ abstract interface class SongLibrary {
   Future<MusicPermission> requestPermission();
   Future<void> openSettings();
   Future<List<Song>> songs();
+
+  /// Mijenja naziv datoteke. Vraća `false` ako korisnik to ne dopusti, a baca
+  /// [PlatformException] s kodom `exists` ako taj naziv već postoji.
+  Future<bool> rename(Song song, String name);
 }
 
 /// Čita pjesme iz Androidove medijske baze (SongLibraryChannel.kt).
@@ -43,4 +47,12 @@ class DeviceSongLibrary implements SongLibrary {
     );
     return [for (final row in rows!) Song.fromMap(row)];
   }
+
+  @override
+  Future<bool> rename(Song song, String name) async =>
+      await _channel.invokeMethod<bool>('rename', {
+        'id': song.id,
+        'name': name,
+      }) ??
+      false;
 }
