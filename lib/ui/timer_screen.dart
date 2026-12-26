@@ -83,6 +83,8 @@ class _TimerScreenState extends ConsumerState<TimerScreen> {
                   children: [
                     TextField(
                       controller: _minutes,
+                      // Gumb za pokretanje ostaje vidljiv iznad tipkovnice.
+                      scrollPadding: const EdgeInsets.only(bottom: 160),
                       keyboardType: const TextInputType.numberWithOptions(
                         decimal: true,
                       ),

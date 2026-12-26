@@ -11,7 +11,7 @@ trap 'adb logcat -d > "$out/logcat.txt" || true' EXIT
 # Test javlja kad treba ugasiti ekran (KEYCODE_SLEEP).
 adb logcat -c
 (
-  adb logcat | grep -m1 'ZENPLAY_UGASI_EKRAN' > /dev/null
+  grep -m1 'ZENPLAY_UGASI_EKRAN' < <(adb logcat) > /dev/null
   adb shell input keyevent 223
 ) &
 timeout 900 flutter test integration_test/playback_test.dart
