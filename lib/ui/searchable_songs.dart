@@ -10,9 +10,13 @@ class SearchableSongs extends StatefulWidget {
     super.key,
     required this.songs,
     required this.itemBuilder,
+    this.header,
   });
 
   final List<Song> songs;
+
+  /// Prvi redak popisa. Skriven je tijekom pretrage.
+  final Widget? header;
   final Widget Function(BuildContext context, Song song) itemBuilder;
 
   @override
@@ -34,6 +38,8 @@ class _SearchableSongsState extends State<SearchableSongs> {
     return ValueListenableBuilder(
       valueListenable: _query,
       builder: (context, query, _) {
+        final header = query.text.isEmpty ? widget.header : null;
+        final first = header == null ? 0 : 1;
         final found = searchSongs(widget.songs, query.text);
         return Column(
           children: [
@@ -43,6 +49,11 @@ class _SearchableSongsState extends State<SearchableSongs> {
                 controller: _query,
                 textInputAction: TextInputAction.search,
                 decoration: InputDecoration(
+                  isDense: true,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(28),
+                    borderSide: BorderSide.none,
+                  ),
                   hintText: l10n.searchSongs,
                   prefixIcon: const Icon(Icons.search),
                   suffixIcon: query.text.isEmpty
@@ -65,9 +76,10 @@ class _SearchableSongsState extends State<SearchableSongs> {
                   : ListView.builder(
                       // Novi rezultati počinju od vrha.
                       key: ValueKey(query.text),
-                      itemCount: found.length,
-                      itemBuilder: (context, index) =>
-                          widget.itemBuilder(context, found[index]),
+                      itemCount: found.length + first,
+                      itemBuilder: (context, index) => index < first
+                          ? header
+                          : widget.itemBuilder(context, found[index - first]),
                     ),
             ),
           ],

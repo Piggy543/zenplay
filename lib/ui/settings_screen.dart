@@ -59,6 +59,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final quiet = ref.watch(quietProvider);
+    final timer = ref.watch(sleepTimerProvider);
     return Scaffold(
       appBar: AppBar(title: Text(l10n.settings)),
       body: ListView(
@@ -73,6 +74,16 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               ),
               value: enabled,
               onChanged: quiet.supported ? _setQuiet : null,
+            ),
+          ),
+          ValueListenableBuilder(
+            valueListenable: timer.fadeOut,
+            builder: (context, enabled, _) => SwitchListTile(
+              secondary: const Icon(Icons.volume_down_outlined),
+              title: Text(l10n.fadeOutTitle),
+              subtitle: Text(l10n.fadeOutBody),
+              value: enabled,
+              onChanged: (value) => timer.fadeOut.value = value,
             ),
           ),
           Padding(

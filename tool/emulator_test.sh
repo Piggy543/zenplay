@@ -73,6 +73,7 @@ adb shell input keyevent 4
 sleep 2
 tap 'Sve pjesme'
 # Prva u popisu dobije novi naziv, a s njom i datoteka.
+tap 'Više mogućnosti'
 tap 'Preimenuj pjesmu'
 adb shell input text '%sNova'
 sleep 1
@@ -124,3 +125,15 @@ adb root > /dev/null
 adb wait-for-device
 adb shell 'kill -9 $(pidof hr.zenplay.app)'
 expect_zen 0 300 'nakon rušenja zvukovi se vrate sami'
+
+# Nakon ponovnog otvaranja u donjoj traci čeka zadnja pjesma, ali ne svira.
+adb shell am start -W -n hr.zenplay.app/hr.zenplay.zenplay.MainActivity
+sleep 6
+tap 'Jutarnja kava Nova'
+shot 9-nastavak
+adb shell dumpsys media_session > "$out/nastavak.txt"
+if grep -A25 'hr.zenplay.app' "$out/nastavak.txt" | grep -qE 'state=(PLAYING|3)'; then
+  echo 'Neuspjeh: aplikacija je sama počela svirati'
+  exit 1
+fi
+echo 'U redu: zadnja pjesma čeka nastavak'

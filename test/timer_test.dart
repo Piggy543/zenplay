@@ -54,6 +54,38 @@ void main() {
       });
     });
 
+    test('uz stišavanje glazba utihne zadnjih 10 sekundi', () {
+      run((async, timer) {
+        timer.fadeOut.value = true;
+        timer.start(const Duration(minutes: 1));
+        async.elapse(const Duration(seconds: 50));
+        expect(playback.volume, 1);
+        async.elapse(const Duration(seconds: 5));
+        expect(playback.volume, closeTo(0.5, 0.03));
+        // Produženje odmah vraća punu glasnoću.
+        timer.extend(const Duration(minutes: 5));
+        expect(playback.volume, 1);
+        async.elapse(const Duration(minutes: 5, seconds: 4));
+        expect(playback.volume, lessThan(0.15));
+        expect(playback.isPlaying.value, isTrue);
+        async.elapse(const Duration(seconds: 1));
+        expect(playback.isPlaying.value, isFalse);
+        expect(playback.volume, 1);
+      });
+    });
+
+    test('bez opcije ili uz "stani nakon ove pjesme" nema stišavanja', () {
+      run((async, timer) {
+        timer.start(const Duration(seconds: 20));
+        async.elapse(const Duration(seconds: 15));
+        expect(playback.volume, 1);
+        playback.stopAfterCurrent.value = true;
+        timer.fadeOut.value = true;
+        async.elapse(const Duration(seconds: 3));
+        expect(playback.volume, 1);
+      });
+    });
+
     test('poništi se kad glazba stane na kraju pjesme', () {
       run((async, timer) {
         timer.start(const Duration(minutes: 5));

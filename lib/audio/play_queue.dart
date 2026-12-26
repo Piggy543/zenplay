@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import '../library/song.dart';
+import 'saved_queue.dart';
 
 /// Odlučuje što svira sljedeće. Ne zna ništa o zvuku, pa se lako testira.
 class PlayQueue {
@@ -39,6 +40,30 @@ class PlayQueue {
   void replace(Song renamed) => _songs = List.unmodifiable([
     for (final song in _songs) song.id == renamed.id ? renamed : song,
   ]);
+
+  SavedQueue? save({String? title}) => _songs.isEmpty
+      ? null
+      : SavedQueue(
+          songs: _songs,
+          order: _order,
+          position: _position,
+          finished: _finished,
+          title: title,
+        );
+
+  void restore(SavedQueue saved) {
+    final sorted = [...saved.order]..sort();
+    if (saved.songs.isEmpty ||
+        sorted.length != saved.songs.length ||
+        sorted.indexed.any((entry) => entry.$1 != entry.$2)) {
+      throw ArgumentError.value(saved.order, 'order');
+    }
+    RangeError.checkValidIndex(saved.position, saved.order);
+    _songs = List.unmodifiable(saved.songs);
+    _order = saved.order;
+    _position = saved.position;
+    _finished = saved.finished;
+  }
 
   bool get shuffle => _shuffle;
 

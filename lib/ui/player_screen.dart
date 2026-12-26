@@ -6,6 +6,7 @@ import '../audio/playback.dart';
 import '../l10n/app_localizations.dart';
 import '../library/song.dart';
 import '../providers.dart';
+import 'cover.dart';
 import 'play_button.dart';
 import 'sliding_text.dart';
 import 'song_progress.dart';
@@ -18,23 +19,39 @@ class PlayerScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final playback = ref.watch(playbackProvider);
-    return Scaffold(
-      appBar: AppBar(
-        centerTitle: true,
-        title: ValueListenableBuilder(
-          valueListenable: playback.playingFrom,
-          builder: (context, title, _) => Text(
-            title ?? l10n.allSongs,
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
+    final colors = Theme.of(context).colorScheme;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          stops: const [0, 0.65],
+          colors: [
+            Color.lerp(colors.surface, colors.primary, 0.28)!,
+            colors.surface,
+          ],
         ),
       ),
-      body: SafeArea(
-        child: ValueListenableBuilder(
-          valueListenable: playback.currentSong,
-          builder: (context, song, _) => song == null
-              ? const SizedBox.shrink()
-              : _Player(playback: playback, song: song),
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: AppBar(
+          backgroundColor: Colors.transparent,
+          centerTitle: true,
+          title: ValueListenableBuilder(
+            valueListenable: playback.playingFrom,
+            builder: (context, title, _) => Text(
+              title ?? l10n.allSongs,
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+          ),
+        ),
+        body: SafeArea(
+          child: ValueListenableBuilder(
+            valueListenable: playback.currentSong,
+            builder: (context, song, _) => song == null
+                ? const SizedBox.shrink()
+                : _Player(playback: playback, song: song),
+          ),
         ),
       ),
     );
@@ -51,13 +68,13 @@ class _Player extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    // Na nižim ekranima ploča se smanji, da opcije ostanu vidljive.
-    final record = (MediaQuery.sizeOf(context).height - 560).clamp(88.0, 200.0);
+    // Na nižim ekranima slika se smanji, da opcije ostanu vidljive.
+    final cover = (MediaQuery.sizeOf(context).height - 540).clamp(104.0, 300.0);
     return ListView(
       padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
       children: [
-        Center(child: _Record(record)),
-        const SizedBox(height: 20),
+        Center(child: SongCover(song, size: cover)),
+        const SizedBox(height: 28),
         ValueListenableBuilder(
           valueListenable: playback.isPlaying,
           builder: (context, playing, _) => SlidingText(
@@ -85,8 +102,14 @@ class _Player extends StatelessWidget {
         ),
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
-          spacing: 20,
+          spacing: 8,
           children: [
+            _ModeButton(
+              icon: Icons.shuffle,
+              label: l10n.shuffled,
+              value: playback.shuffle,
+              onChanged: playback.setShuffle,
+            ),
             IconButton(
               tooltip: l10n.previousSong,
               iconSize: 32,
@@ -100,121 +123,155 @@ class _Player extends StatelessWidget {
               onPressed: playback.skipToNext,
               icon: const Icon(Icons.skip_next),
             ),
+            _ModeButton(
+              icon: Icons.repeat,
+              label: l10n.repeating,
+              value: playback.repeat,
+              onChanged: playback.setRepeat,
+            ),
           ],
         ),
-        const SizedBox(height: 20),
-        _ModeSwitch(
-          value: playback.shuffle,
-          onChanged: playback.setShuffle,
-          off: (Icons.arrow_forward, l10n.inOrder),
-          on: (Icons.shuffle, l10n.shuffled),
-        ),
-        const SizedBox(height: 8),
-        _ModeSwitch(
-          value: playback.repeat,
-          onChanged: playback.setRepeat,
-          off: (Icons.looks_one_outlined, l10n.once),
-          on: (Icons.repeat, l10n.repeating),
-        ),
-        const SizedBox(height: 8),
-        ValueListenableBuilder(
-          valueListenable: playback.stopAfterCurrent,
-          builder: (context, value, _) => SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            secondary: const Icon(Icons.stop_circle_outlined),
-            title: Text(l10n.stopAfterThisSong),
-            value: value,
-            onChanged: playback.setStopAfterCurrent,
+        const SizedBox(height: 4),
+        ListenableBuilder(
+          listenable: Listenable.merge([playback.shuffle, playback.repeat]),
+          builder: (context, _) => Text(
+            [
+              playback.shuffle.value ? l10n.shuffled : l10n.inOrder,
+              playback.repeat.value ? l10n.repeating : l10n.once,
+            ].join(' · '),
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+            textAlign: TextAlign.center,
           ),
         ),
-        const _TimerTile(),
+        const SizedBox(height: 20),
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 12,
+            children: [
+              Expanded(
+                child: ValueListenableBuilder(
+                  valueListenable: playback.stopAfterCurrent,
+                  builder: (context, value, _) => MergeSemantics(
+                    child: Semantics(
+                      toggled: value,
+                      child: _Option(
+                        icon: Icons.stop_circle_outlined,
+                        title: l10n.stopAfterThisSong,
+                        state: value ? l10n.optionOn : l10n.optionOff,
+                        active: value,
+                        onTap: () => playback.setStopAfterCurrent(!value),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              Expanded(
+                child: TimerCountdown(
+                  builder: (context, remaining) => _Option(
+                    icon: Icons.timer_outlined,
+                    title: l10n.timer,
+                    state: remaining == null
+                        ? l10n.optionOff
+                        : l10n.timerRemaining(remaining),
+                    active: remaining != null,
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const TimerScreen(),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
       ],
     );
   }
 }
 
-/// Dva načina jedan uz drugi, da se uvijek vidi i onaj koji nije odabran.
-class _ModeSwitch extends StatelessWidget {
-  const _ModeSwitch({
+/// Način sviranja kao ikona; uključen je na ljubičastoj podlozi.
+class _ModeButton extends StatelessWidget {
+  const _ModeButton({
+    required this.icon,
+    required this.label,
     required this.value,
     required this.onChanged,
-    required this.off,
-    required this.on,
   });
 
+  final IconData icon;
+  final String label;
   final ValueListenable<bool> value;
   final ValueChanged<bool> onChanged;
-  final (IconData, String) off;
-  final (IconData, String) on;
 
   @override
   Widget build(BuildContext context) => ValueListenableBuilder(
     valueListenable: value,
-    builder: (context, selected, _) => SizedBox(
-      width: double.infinity,
-      child: SegmentedButton<bool>(
-        showSelectedIcon: false,
-        segments: [
-          for (final (key, (icon, label)) in [(false, off), (true, on)])
-            ButtonSegment(value: key, icon: Icon(icon), label: Text(label)),
-        ],
-        selected: {selected},
-        onSelectionChanged: (selection) => onChanged(selection.single),
-      ),
-    ),
+    builder: (context, selected, _) {
+      final button = selected ? IconButton.filledTonal : IconButton.new;
+      return button(
+        tooltip: label,
+        isSelected: selected,
+        color: selected ? Theme.of(context).colorScheme.primary : null,
+        onPressed: () => onChanged(!selected),
+        icon: Icon(icon),
+      );
+    },
   );
 }
 
-class _TimerTile extends ConsumerWidget {
-  const _TimerTile();
+/// Pločica s opcijom zaustavljanja.
+class _Option extends StatelessWidget {
+  const _Option({
+    required this.icon,
+    required this.title,
+    required this.state,
+    required this.active,
+    required this.onTap,
+  });
 
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-    return ListTile(
-      contentPadding: EdgeInsets.zero,
-      leading: const Icon(Icons.timer_outlined),
-      title: Text(l10n.timer),
-      trailing: TimerCountdown(
-        builder: (context, remaining) => Text(
-          remaining == null ? l10n.timerOff : l10n.timerRemaining(remaining),
-          style: theme.textTheme.labelLarge?.copyWith(
-            color: remaining == null
-                ? theme.colorScheme.onSurfaceVariant
-                : theme.colorScheme.tertiary,
-          ),
-        ),
-      ),
-      onTap: () => Navigator.of(context)
-          .push(MaterialPageRoute<void>(builder: (_) => const TimerScreen())),
-    );
-  }
-}
-
-/// Crtež ploče umjesto slike albuma.
-class _Record extends StatelessWidget {
-  const _Record(this.size);
-
-  final double size;
+  final IconData icon;
+  final String title;
+  final String state;
+  final bool active;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        color: colors.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(24),
-      ),
-      alignment: Alignment.center,
-      child: CircleAvatar(
-        radius: size * 0.3,
-        backgroundColor: colors.primary,
-        child: CircleAvatar(
-          radius: size * 0.08,
-          backgroundColor: colors.surface,
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    return Material(
+      color: active ? colors.secondaryContainer : colors.surfaceContainer,
+      borderRadius: BorderRadius.circular(20),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            spacing: 12,
+            children: [
+              Icon(icon, color: colors.primary),
+              Expanded(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title, style: theme.textTheme.labelLarge),
+                    Text(
+                      state,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: active ? colors.tertiary : null,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 import 'package:zenplay/audio/playback.dart';
+import 'package:zenplay/audio/saved_queue.dart';
 import 'package:zenplay/library/song.dart';
 import 'package:zenplay/library/song_library.dart';
 import 'package:zenplay/quiet/quiet_mode.dart';
@@ -41,6 +42,11 @@ class FakeSongLibrary implements SongLibrary {
     if (error case final error?) throw error;
     return found;
   }
+
+  Uint8List? art;
+
+  @override
+  Future<Uint8List?> artwork(int songId, {required int size}) async => art;
 
   bool allowRename = true;
 
@@ -79,6 +85,21 @@ class FakePlayback implements Playback {
     playingFrom.value = title;
     currentSong.value = songs[index ?? 0];
     isPlaying.value = true;
+  }
+
+  double volume = 1;
+
+  @override
+  Future<void> setVolume(double value) async => volume = value;
+
+  @override
+  SavedQueue? queueState;
+  Duration? restoredAt;
+
+  @override
+  Future<void> restore(SavedQueue saved, Duration at) async {
+    queueState = saved;
+    restoredAt = at;
   }
 
   @override

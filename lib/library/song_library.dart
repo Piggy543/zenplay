@@ -19,6 +19,9 @@ abstract interface class SongLibrary {
   /// Mijenja naziv datoteke. Vraća `false` ako korisnik to ne dopusti, a baca
   /// [PlatformException] s kodom `exists` ako taj naziv već postoji.
   Future<bool> rename(Song song, String name);
+
+  /// Slika albuma, oko [size] piksela široka. `null` ako je pjesma nema.
+  Future<Uint8List?> artwork(int songId, {required int size});
 }
 
 /// Čita pjesme iz Androidove medijske baze (SongLibraryChannel.kt).
@@ -55,4 +58,8 @@ class DeviceSongLibrary implements SongLibrary {
         'name': name,
       }) ??
       false;
+
+  @override
+  Future<Uint8List?> artwork(int songId, {required int size}) =>
+      _channel.invokeMethod<Uint8List>('artwork', {'id': songId, 'size': size});
 }
