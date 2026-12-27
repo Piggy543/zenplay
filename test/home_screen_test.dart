@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -268,6 +269,24 @@ void main() {
     await tester.pumpAndSettle();
     final context = tester.element(find.text('Izgled'));
     expect(Theme.of(context).brightness, Brightness.dark);
+  });
+
+  testWidgets('Androidove tipke na dnu vide se u obje teme', (tester) async {
+    await open(tester);
+    await tester.tap(find.byTooltip('Postavke'));
+    await tester.pumpAndSettle();
+    for (final (theme, icons) in [
+      ('Svijetli', Brightness.dark),
+      ('Tamni', Brightness.light),
+    ]) {
+      await tester.tap(find.text(theme));
+      await tester.pumpAndSettle();
+      expect(
+        SystemChrome.latestStyle?.systemNavigationBarIconBrightness,
+        icons,
+        reason: theme,
+      );
+    }
   });
 
   testWidgets('pretraga u svim pjesmama pušta pronađenu pjesmu', (
