@@ -72,11 +72,7 @@ class Playlists extends Notifier<List<Playlist>> {
     );
   }
 
-  /// Omiljene su prva playlista, koja nastaje s prvom označenom pjesmom.
   void toggleFavorite(Song song) {
-    if (!state.any((list) => list.isFavorites)) {
-      _save([const Playlist(id: favoritesId, name: ''), ...state]);
-    }
     final finder = SongFinder([song]);
     final remove = isFavorite(song);
     _update(
@@ -148,8 +144,10 @@ class Playlists extends Notifier<List<Playlist>> {
     ]);
   }
 
-  void _update(int id, Playlist Function(Playlist) change) =>
-      _save([for (final list in state) list.id == id ? change(list) : list]);
+  void _update(int id, Playlist Function(Playlist) change) => _save([
+    for (final list in id == favoritesId ? withFavorites(state) : state)
+      list.id == id ? change(list) : list,
+  ]);
 
   void _save(List<Playlist> playlists) {
     state = playlists;

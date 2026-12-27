@@ -9,6 +9,7 @@ import '../playlists/playlists.dart';
 import '../providers.dart';
 import 'cover.dart';
 import 'format.dart';
+import 'illustrations.dart';
 import 'message_view.dart';
 import 'name_dialog.dart';
 import 'playlist_screen.dart';
@@ -61,66 +62,81 @@ class PlaylistsView extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final playlists = [
-      for (final playlist in ref.watch(playlistsProvider))
-        if (!playlist.isFavorites || playlist.songs.isNotEmpty) playlist,
-    ];
-    if (playlists.isEmpty) {
-      return MessageView(
-        icon: Icons.queue_music,
-        title: l10n.noPlaylistsTitle,
-        body: l10n.noPlaylistsBody,
-        action: l10n.newPlaylist,
-        onAction: () => createPlaylist(context, ref),
+    final playlists = withFavorites(ref.watch(playlistsProvider));
+    // Uz same omiljene ostaje mjesta za uputu.
+    if (playlists.length == 1) {
+      return CustomScrollView(
+        slivers: [
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            sliver: SliverToBoxAdapter(child: _PlaylistCard(playlists.single)),
+          ),
+          SliverFillRemaining(
+            hasScrollBody: false,
+            child: MessageView(
+              picture: const IllustrationView(Illustration.playlists),
+              title: l10n.noPlaylistsTitle,
+              body: l10n.noPlaylistsBody,
+              action: l10n.newPlaylist,
+              onAction: () => createPlaylist(context, ref),
+            ),
+          ),
+        ],
       );
     }
     return ListView.separated(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
       itemCount: playlists.length,
       separatorBuilder: (_, _) => const SizedBox(height: 8),
-      itemBuilder: (context, index) {
-        final playlist = playlists[index];
-        return Material(
-          color: Theme.of(context).colorScheme.surfaceContainer,
-          borderRadius: BorderRadius.circular(16),
-          clipBehavior: Clip.antiAlias,
-          child: ListTile(
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 12,
-              vertical: 6,
-            ),
-            leading: playlist.isFavorites
-                ? const IconCover(1, size: 56, icon: Icons.favorite)
-                : IconCover(playlist.id, size: 56, icon: Icons.queue_music),
-            title: Text(
-              playlistName(l10n, playlist),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-            subtitle: Text(
-              [
-                l10n.songCount(playlist.songs.length),
-                if (playlist.songs.isNotEmpty)
-                  formatTotal(
-                    l10n,
-                    playlist.songs.fold(
-                      Duration.zero,
-                      (total, song) => total + song.duration,
-                    ),
-                  ),
-              ].join(' · '),
-            ),
-            trailing: playlist.songs.isEmpty
-                ? null
-                : IconButton.filledTonal(
-                    tooltip: l10n.playPlaylist,
-                    onPressed: () => _play(context, ref, playlist),
-                    icon: const Icon(Icons.play_arrow),
-                  ),
-            onTap: () => openPlaylist(context, playlist.id),
-          ),
-        );
-      },
+      itemBuilder: (_, index) => _PlaylistCard(playlists[index]),
+    );
+  }
+}
+
+class _PlaylistCard extends ConsumerWidget {
+  const _PlaylistCard(this.playlist);
+
+  final Playlist playlist;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    return Material(
+      color: Theme.of(context).colorScheme.surfaceContainer,
+      borderRadius: BorderRadius.circular(16),
+      clipBehavior: Clip.antiAlias,
+      child: ListTile(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        leading: playlist.isFavorites
+            ? const IconCover(1, size: 56, icon: Icons.favorite)
+            : IconCover(playlist.id, size: 56, icon: Icons.queue_music),
+        title: Text(
+          playlistName(l10n, playlist),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+        subtitle: Text(
+          [
+            l10n.songCount(playlist.songs.length),
+            if (playlist.songs.isNotEmpty)
+              formatTotal(
+                l10n,
+                playlist.songs.fold(
+                  Duration.zero,
+                  (total, song) => total + song.duration,
+                ),
+              ),
+          ].join(' · '),
+        ),
+        trailing: playlist.songs.isEmpty
+            ? null
+            : IconButton.filledTonal(
+                tooltip: l10n.playPlaylist,
+                onPressed: () => _play(context, ref, playlist),
+                icon: const Icon(Icons.play_arrow),
+              ),
+        onTap: () => openPlaylist(context, playlist.id),
+      ),
     );
   }
 }

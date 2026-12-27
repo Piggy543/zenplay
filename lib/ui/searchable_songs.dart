@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../l10n/app_localizations.dart';
 import '../library/song.dart';
 import '../library/song_search.dart';
+import 'illustrations.dart';
 
 /// Popis pjesama s poljem za pretragu iznad njega.
 class SearchableSongs extends StatefulWidget {
@@ -69,10 +70,7 @@ class _SearchableSongsState extends State<SearchableSongs> {
             ),
             Expanded(
               child: found.isEmpty
-                  ? Padding(
-                      padding: const EdgeInsets.all(32),
-                      child: Text(l10n.searchEmpty),
-                    )
+                  ? const _NothingFound()
                   : ListView.builder(
                       // Novi rezultati počinju od vrha.
                       key: ValueKey(query.text),
@@ -85,6 +83,42 @@ class _SearchableSongsState extends State<SearchableSongs> {
           ],
         );
       },
+    );
+  }
+}
+
+/// Pri vrhu, da ostane vidljivo iznad tipkovnice.
+class _NothingFound extends StatelessWidget {
+  const _NothingFound();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(32, 16, 32, 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Center(
+            child: IllustrationView(Illustration.search, width: 190),
+          ),
+          const SizedBox(height: 16),
+          Text(
+            l10n.searchEmpty,
+            style: theme.textTheme.titleLarge,
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 8),
+          Text(
+            l10n.searchEmptyBody,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+            textAlign: TextAlign.center,
+          ),
+        ],
+      ),
     );
   }
 }

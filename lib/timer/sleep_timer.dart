@@ -38,10 +38,22 @@ class SleepTimer {
     return left.isNegative ? Duration.zero : left;
   }
 
-  void start(Duration duration) => _set(_now().add(duration));
+  Duration _total = Duration.zero;
+
+  /// Koliko je zadanog vremena prošlo, od 0 do 1.
+  double get progress => _deadline.value == null
+      ? 0
+      : 1 - remaining.inMilliseconds / _total.inMilliseconds;
+
+  void start(Duration duration) {
+    _total = duration;
+    _set(_now().add(duration));
+  }
 
   void extend(Duration duration) {
-    if (_deadline.value != null) start(remaining + duration);
+    if (_deadline.value == null) return;
+    _total += duration;
+    _set(_now().add(remaining + duration));
   }
 
   void cancel() => _set(null);

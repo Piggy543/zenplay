@@ -431,6 +431,44 @@ void main() {
     expect(find.text('Ova datoteka nije kopija iz ZenPlaya'), findsOneWidget);
   });
 
+  testWidgets('prazne omiljene se vide i u njih se mogu dodati pjesme', (
+    tester,
+  ) async {
+    await open(tester);
+    expect(find.text('Još nema playlista'), findsOneWidget);
+    await tester.tap(find.text('Omiljene'));
+    await tester.pumpAndSettle();
+    expect(find.text('Još nema omiljenih pjesama'), findsOneWidget);
+    await tester.tap(find.text('Odaberi pjesme'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Druga'));
+    await tester.pump();
+    await tester.tap(find.text('Spremi'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sviraj playlistu'));
+    expect(playback.queue, [testSongs[1]]);
+  });
+
+  testWidgets('crteži stanu na mali ekran i uz povećan tekst', (tester) async {
+    library.granted = false;
+    await open(tester);
+    tester.view.physicalSize = const Size(640, 320);
+    tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Nova playlista'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sve pjesme'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Dopusti'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Dopusti'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'xyz');
+    await tester.pumpAndSettle();
+    expect(find.text('Nema takve pjesme'), findsOneWidget);
+  });
+
   testWidgets('sviraj sljedeće i popis onoga što slijedi', (tester) async {
     await openSongs(tester);
     await tester.tap(find.text('Prva'));

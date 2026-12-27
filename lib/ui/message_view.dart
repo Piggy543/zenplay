@@ -4,14 +4,15 @@ import 'package:material_ui/material_ui.dart';
 class MessageView extends StatelessWidget {
   const MessageView({
     super.key,
-    required this.icon,
+    required this.picture,
     required this.title,
     this.body,
     required this.action,
     required this.onAction,
   });
 
-  final IconData icon;
+  /// Crtež ili ikona.
+  final Widget picture;
   final String title;
   final String? body;
   final String action;
@@ -25,7 +26,10 @@ class MessageView extends StatelessWidget {
         padding: const EdgeInsets.all(32),
         child: Column(
           children: [
-            Icon(icon, size: 56, color: theme.colorScheme.primary),
+            IconTheme.merge(
+              data: IconThemeData(size: 56, color: theme.colorScheme.primary),
+              child: picture,
+            ),
             const SizedBox(height: 16),
             Text(
               title,

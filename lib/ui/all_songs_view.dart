@@ -11,6 +11,7 @@ import '../library/song_order.dart';
 import '../playlists/playlists.dart';
 import '../providers.dart';
 import 'add_to_playlist.dart';
+import 'illustrations.dart';
 import 'message_view.dart';
 import 'rename_song.dart';
 import 'searchable_songs.dart';
@@ -142,7 +143,7 @@ class SongsGate extends ConsumerWidget {
         return const SizedBox.shrink();
       case MusicPermission.denied:
         return MessageView(
-          icon: Icons.library_music_outlined,
+          picture: const IllustrationView(Illustration.record),
           title: l10n.permissionTitle,
           body: l10n.permissionBody,
           action: l10n.permissionAllow,
@@ -150,7 +151,7 @@ class SongsGate extends ConsumerWidget {
         );
       case MusicPermission.blocked:
         return MessageView(
-          icon: Icons.library_music_outlined,
+          picture: const IllustrationView(Illustration.record),
           title: l10n.permissionTitle,
           body: l10n.permissionBlockedBody,
           action: l10n.permissionOpenSettings,
@@ -170,13 +171,13 @@ class SongsGate extends ConsumerWidget {
         child: CircularProgressIndicator(),
       ),
       AsyncValue(hasError: true) => MessageView(
-        icon: Icons.error_outline,
+        picture: const Icon(Icons.error_outline),
         title: l10n.loadErrorTitle,
         action: l10n.tryAgain,
         onAction: reload,
       ),
       _ => MessageView(
-        icon: Icons.music_off_outlined,
+        picture: const Icon(Icons.music_off_outlined),
         title: l10n.noSongsTitle,
         body: l10n.noSongsBody,
         action: l10n.refresh,

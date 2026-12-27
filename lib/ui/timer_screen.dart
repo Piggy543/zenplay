@@ -7,6 +7,7 @@ import '../l10n/app_localizations.dart';
 import '../providers.dart';
 import '../timer/minutes.dart';
 import 'format.dart';
+import 'illustrations.dart';
 
 class TimerScreen extends ConsumerStatefulWidget {
   const TimerScreen({super.key});
@@ -123,7 +124,8 @@ class _TimerScreenState extends ConsumerState<TimerScreen> {
   }
 }
 
-/// Preostalo vrijeme uz produženje i poništavanje, dok timer radi.
+/// Mjesec nad morem. Dok timer radi, tone prema isteku, a ispod su preostalo
+/// vrijeme, produženje i poništavanje.
 class _Running extends ConsumerWidget {
   const _Running();
 
@@ -134,36 +136,40 @@ class _Running extends ConsumerWidget {
     final timer = ref.watch(sleepTimerProvider);
     return TimerCountdown(
       builder: (context, remaining) {
-        if (remaining == null) return const SizedBox.shrink();
         return Container(
           margin: const EdgeInsets.only(bottom: 24),
-          padding: const EdgeInsets.all(16),
+          clipBehavior: Clip.antiAlias,
           decoration: BoxDecoration(
             color: theme.colorScheme.surfaceContainer,
             borderRadius: BorderRadius.circular(16),
           ),
           child: Column(
             children: [
-              Text(l10n.timerStopsIn),
-              Text(
-                remaining,
-                style: theme.textTheme.displayMedium?.copyWith(
-                  color: theme.colorScheme.tertiary,
+              NightSea(progress: timer.progress),
+              if (remaining != null) ...[
+                const SizedBox(height: 16),
+                Text(l10n.timerStopsIn),
+                Text(
+                  remaining,
+                  style: theme.textTheme.displayMedium?.copyWith(
+                    color: theme.colorScheme.tertiary,
+                  ),
                 ),
-              ),
-              Wrap(
-                spacing: 8,
-                children: [
-                  OutlinedButton(
-                    onPressed: () => timer.extend(const Duration(minutes: 5)),
-                    child: Text(l10n.timerExtend),
-                  ),
-                  TextButton(
-                    onPressed: timer.cancel,
-                    child: Text(l10n.timerCancel),
-                  ),
-                ],
-              ),
+                Wrap(
+                  spacing: 8,
+                  children: [
+                    OutlinedButton(
+                      onPressed: () => timer.extend(const Duration(minutes: 5)),
+                      child: Text(l10n.timerExtend),
+                    ),
+                    TextButton(
+                      onPressed: timer.cancel,
+                      child: Text(l10n.timerCancel),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+              ],
             ],
           ),
         );
