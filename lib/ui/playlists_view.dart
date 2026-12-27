@@ -8,6 +8,7 @@ import '../playlists/playlist.dart';
 import '../playlists/playlists.dart';
 import '../providers.dart';
 import 'cover.dart';
+import 'drag_handle.dart';
 import 'format.dart';
 import 'illustrations.dart';
 import 'message_view.dart';
@@ -57,7 +58,10 @@ Future<void> _play(
 }
 
 class PlaylistsView extends ConsumerWidget {
-  const PlaylistsView({super.key});
+  const PlaylistsView({super.key, this.reordering = false});
+
+  /// Umjesto otvaranja, playliste se povlače na novo mjesto.
+  final bool reordering;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -84,32 +88,56 @@ class PlaylistsView extends ConsumerWidget {
         ],
       );
     }
-    return ListView.separated(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-      itemCount: playlists.length,
-      separatorBuilder: (_, _) => const SizedBox(height: 8),
-      itemBuilder: (_, index) => _PlaylistCard(playlists[index]),
+    const gap = EdgeInsets.only(bottom: 8);
+    return ReorderableListView.builder(
+      buildDefaultDragHandles: false,
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+      header: Padding(
+        padding: gap,
+        child: _PlaylistCard(playlists.first, enabled: !reordering),
+      ),
+      itemCount: playlists.length - 1,
+      onReorderItem: ref.read(playlistsProvider.notifier).movePlaylist,
+      itemBuilder: (_, index) {
+        final playlist = playlists[index + 1];
+        return Padding(
+          key: ValueKey(playlist.id),
+          padding: gap,
+          child: _PlaylistCard(
+            playlist,
+            enabled: !reordering,
+            handle: reordering ? DragHandle(index) : null,
+          ),
+        );
+      },
     );
   }
 }
 
 class _PlaylistCard extends ConsumerWidget {
-  const _PlaylistCard(this.playlist);
+  const _PlaylistCard(this.playlist, {this.enabled = true, this.handle});
 
   final Playlist playlist;
+
+  /// Isključeno dok se mijenja redoslijed.
+  final bool enabled;
+  final Widget? handle;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
+    final cover = playlist.isFavorites
+        ? const IconCover(1, size: 56, icon: Icons.favorite)
+        : IconCover(playlist.id, size: 56, icon: Icons.queue_music);
     return Material(
       color: Theme.of(context).colorScheme.surfaceContainer,
       borderRadius: BorderRadius.circular(16),
       clipBehavior: Clip.antiAlias,
       child: ListTile(
         contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-        leading: playlist.isFavorites
-            ? const IconCover(1, size: 56, icon: Icons.favorite)
-            : IconCover(playlist.id, size: 56, icon: Icons.queue_music),
+        leading: handle == null
+            ? cover
+            : Row(mainAxisSize: MainAxisSize.min, children: [handle!, cover]),
         title: Text(
           playlistName(l10n, playlist),
           maxLines: 1,
@@ -128,14 +156,14 @@ class _PlaylistCard extends ConsumerWidget {
               ),
           ].join(' · '),
         ),
-        trailing: playlist.songs.isEmpty
+        trailing: playlist.songs.isEmpty || !enabled
             ? null
             : IconButton.filledTonal(
                 tooltip: l10n.playPlaylist,
                 onPressed: () => _play(context, ref, playlist),
                 icon: const Icon(Icons.play_arrow),
               ),
-        onTap: () => openPlaylist(context, playlist.id),
+        onTap: enabled ? () => openPlaylist(context, playlist.id) : null,
       ),
     );
   }

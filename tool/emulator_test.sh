@@ -51,6 +51,7 @@ png = (b"\x89PNG\r\n\x1a\n"
        + chunk(b"IDAT", zlib.compress((b"\0" + bytes([0, 160, 90]) * size) * size))
        + chunk(b"IEND", b""))
 tags = (frame(b"TIT2", b"\0Zora sa slikom")
+        + frame(b"TPE1", b"\0Mira Val")
         + frame(b"APIC", b"\0image/png\0\x03\0" + png))
 length = bytes(len(tags) >> shift & 127 for shift in (21, 14, 7, 0))
 silence = b"\xff\xfb\x90\x64" + bytes(413)
@@ -160,6 +161,11 @@ tap 'Utišaj druge aplikacije'
 shot 6-postavke
 adb shell input keyevent 4
 sleep 2
+tap 'Izvođači'
+shot 17-izvodaci
+screen_texts | grep 'Mira Val'
+screen_texts | grep 'Nepoznat izvođač'
+echo 'U redu: izvođači su u popisu'
 tap 'Sve pjesme'
 sleep 3
 shot 10-slika-albuma

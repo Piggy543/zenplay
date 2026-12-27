@@ -32,10 +32,11 @@ class SongOrderChoice extends Notifier<SongOrder> {
 List<Song> sortSongs(List<Song> byTitle, SongOrder order) {
   if (order == SongOrder.title) return byTitle;
   final artists = {
-    for (final song in byTitle) song.artist: sortKey(song.artist ?? '\uFFFF'),
+    if (order == SongOrder.artist)
+      for (final song in byTitle) song: sortKey(artistOf(song) ?? '\uFFFF'),
   };
   int compare(Song a, Song b) => order == SongOrder.artist
-      ? artists[a.artist]!.compareTo(artists[b.artist]!)
+      ? artists[a]!.compareTo(artists[b]!)
       : b.addedAt.compareTo(a.addedAt);
   final rows = byTitle.indexed.toList()
     ..sort((a, b) {
@@ -43,6 +44,15 @@ List<Song> sortSongs(List<Song> byTitle, SongOrder order) {
       return result == 0 ? a.$1.compareTo(b.$1) : result;
     });
   return [for (final (_, song) in rows) song];
+}
+
+/// Kao [sortSongs], za pjesme u bilo kojem redoslijedu.
+List<Song> arrangeSongs(List<Song> songs, SongOrder order) {
+  final keys = {for (final song in songs) song: sortKey(song.title)};
+  return sortSongs(
+    [...songs]..sort((a, b) => keys[a]!.compareTo(keys[b]!)),
+    order,
+  );
 }
 
 /// Slova s kvačicama dolaze odmah nakon istih slova bez njih.

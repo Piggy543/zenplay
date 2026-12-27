@@ -5,7 +5,7 @@ import '../l10n/app_localizations.dart';
 import '../library/song.dart';
 import '../playlists/playlist.dart';
 import 'all_songs_view.dart';
-import 'searchable_songs.dart';
+import 'searchable_list.dart';
 import 'song_tile.dart';
 
 /// Označavanje pjesama za playlistu. Vraća novi sadržaj playliste: postojeće

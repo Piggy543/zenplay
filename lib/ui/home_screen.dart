@@ -3,11 +3,14 @@ import 'package:material_ui/material_ui.dart';
 
 import '../l10n/app_localizations.dart';
 import '../library/song_order.dart';
+import '../playlists/playlists.dart';
 import '../providers.dart';
 import 'all_songs_view.dart';
+import 'artists_view.dart';
 import 'mini_player.dart';
 import 'playlists_view.dart';
 import 'settings_screen.dart';
+import 'song_order_menu.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -18,9 +21,11 @@ class HomeScreen extends ConsumerStatefulWidget {
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
   static const _playlists = 0;
+  static const _songs = 1;
 
   late final AppLifecycleListener _lifecycle;
   int _tab = _playlists;
+  bool _reordering = false;
 
   @override
   void initState() {
@@ -43,34 +48,32 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final onPlaylists = _tab == _playlists;
+    final canReorder =
+        ref.watch(playlistsProvider).where((list) => !list.isFavorites).length >
+        1;
+    final reordering = _reordering && canReorder;
+    final titles = [l10n.playlists, l10n.allSongs, l10n.artists];
     return Scaffold(
       appBar: AppBar(
-        title: Text(onPlaylists ? l10n.playlists : l10n.allSongs),
+        title: Text(titles[_tab]),
         actions: [
-          if (onPlaylists)
+          if (_tab == _playlists) ...[
+            if (canReorder)
+              IconButton(
+                tooltip: reordering ? l10n.done : l10n.reorderPlaylists,
+                onPressed: () => setState(() => _reordering = !reordering),
+                icon: Icon(reordering ? Icons.check : Icons.swap_vert),
+              ),
             IconButton(
               tooltip: l10n.newPlaylist,
               onPressed: () => createPlaylist(context, ref),
               icon: const Icon(Icons.add),
-            )
-          else ...[
-            PopupMenuButton<SongOrder>(
+            ),
+          ] else if (_tab == _songs) ...[
+            SongOrderMenu(
               tooltip: l10n.songOrder,
-              icon: const Icon(Icons.sort),
+              current: ref.watch(songOrderProvider),
               onSelected: ref.read(songOrderProvider.notifier).choose,
-              itemBuilder: (_) => [
-                for (final (order, label) in [
-                  (SongOrder.title, l10n.orderTitle),
-                  (SongOrder.artist, l10n.orderArtist),
-                  (SongOrder.newest, l10n.orderNewest),
-                ])
-                  CheckedPopupMenuItem(
-                    value: order,
-                    checked: order == ref.read(songOrderProvider),
-                    child: Text(label),
-                  ),
-              ],
             ),
             IconButton(
               tooltip: l10n.refresh,
@@ -90,7 +93,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       // Pretraga i mjesto u popisu ostaju i nakon promjene kartice.
       body: IndexedStack(
         index: _tab,
-        children: const [PlaylistsView(), AllSongsView()],
+        children: [
+          PlaylistsView(reordering: reordering),
+          const AllSongsView(),
+          const ArtistsView(),
+        ],
       ),
       bottomNavigationBar: Column(
         mainAxisSize: MainAxisSize.min,
@@ -100,7 +107,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             selectedIndex: _tab,
             onDestinationSelected: (tab) {
               FocusScope.of(context).unfocus();
-              setState(() => _tab = tab);
+              setState(() {
+                _tab = tab;
+                _reordering = false;
+              });
             },
             destinations: [
               NavigationDestination(
@@ -110,6 +120,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               NavigationDestination(
                 icon: const Icon(Icons.music_note),
                 label: l10n.allSongs,
+              ),
+              NavigationDestination(
+                icon: const Icon(Icons.person),
+                label: l10n.artists,
               ),
             ],
           ),

@@ -16,13 +16,18 @@ String _fold(String text) =>
 /// Pjesme kojima naslov ili izvođač sadrže svaku upisanu riječ.
 ///
 /// Velika slova i kvačice nisu važni: "caj" pronalazi "Čaj u podne".
-List<Song> searchSongs(List<Song> songs, String query) {
+List<Song> searchSongs(List<Song> songs, String query) =>
+    search(songs, query, songText);
+
+String songText(Song song) => '${song.title} ${song.artist ?? ''}';
+
+/// Stavke kojima [textOf] sadrži svaku upisanu riječ.
+List<T> search<T>(List<T> items, String query, String Function(T) textOf) {
   final words = _fold(query).split(RegExp(r'\s+')).where((w) => w.isNotEmpty);
-  if (words.isEmpty) return songs;
+  if (words.isEmpty) return items;
   return [
-    for (final song in songs)
-      if (_fold('${song.title} ${song.artist ?? ''}') case final text
-          when words.every(text.contains))
-        song,
+    for (final item in items)
+      if (_fold(textOf(item)) case final text when words.every(text.contains))
+        item,
   ];
 }
