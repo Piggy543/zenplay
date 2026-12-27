@@ -22,16 +22,34 @@ adb shell wm dismiss-keyguard
 adb uninstall hr.zenplay.app > /dev/null || true
 adb install "$apk"
 python3 - "$songs" <<'PY'
-import math, struct, sys, wave
+import math, struct, sys, wave, zlib
 for name, hz in [("Jutarnja kava", 330), ("Lagana šetnja", 440), ("Večernji mir", 550)]:
     with wave.open(f"{sys.argv[1]}/{name}.wav", "wb") as f:
         f.setparams((1, 2, 22050, 0, "NONE", ""))
         f.writeframes(b"".join(
             struct.pack("<h", int(6000 * math.sin(2 * math.pi * hz * i / 22050)))
             for i in range(22050 * 60)))
+
+# Tihi MP3 s jednobojnom slikom albuma, da se ona prepozna na ekranu.
+def chunk(kind, data):
+    return (struct.pack(">I", len(data)) + kind + data
+            + struct.pack(">I", zlib.crc32(kind + data)))
+def frame(kind, data):
+    return kind + struct.pack(">IH", len(data), 0) + data
+size = 400
+png = (b"\x89PNG\r\n\x1a\n"
+       + chunk(b"IHDR", struct.pack(">IIBBBBB", size, size, 8, 2, 0, 0, 0))
+       + chunk(b"IDAT", zlib.compress((b"\0" + bytes([0, 160, 90]) * size) * size))
+       + chunk(b"IEND", b""))
+tags = (frame(b"TIT2", b"\0Zora sa slikom")
+        + frame(b"APIC", b"\0image/png\0\x03\0" + png))
+length = bytes(len(tags) >> shift & 127 for shift in (21, 14, 7, 0))
+silence = b"\xff\xfb\x90\x64" + bytes(413)
+with open(f"{sys.argv[1]}/zora.mp3", "wb") as f:
+    f.write(b"ID3\x03\0\0" + length + tags + silence * 1200)
 PY
 adb shell mkdir -p /sdcard/Music
-for song in "$songs"/*.wav; do adb push "$song" /sdcard/Music/; done
+for song in "$songs"/*; do adb push "$song" /sdcard/Music/; done
 adb shell content call --uri content://media --method scan_volume --arg external_primary
 tap() { # <tekst ili opis elementa>
   adb shell uiautomator dump /sdcard/ekran.xml > /dev/null
@@ -72,7 +90,22 @@ shot 6-postavke
 adb shell input keyevent 4
 sleep 2
 tap 'Sve pjesme'
+sleep 3
+shot 10-slika-albuma
+# Bez -p slika ekrana je niz točaka RGBA, nakon kratkog zaglavlja.
+adb exec-out screencap > "$songs/ekran.raw"
+python3 - "$songs/ekran.raw" <<'PY'
+import sys
+data = open(sys.argv[1], "rb").read()[16:]
+found = sum(
+    red < 40 and 130 < green < 190 and 60 < blue < 120
+    for red, green, blue in zip(data[0::4], data[1::4], data[2::4]))
+print("Točaka u boji slike albuma:", found)
+sys.exit(found < 2000)
+PY
+echo 'U redu: slika albuma je u popisu'
 # Prva u popisu dobije novi naziv, a s njom i datoteka.
+tap 'Više mogućnosti'
 tap 'Preimenuj pjesmu'
 adb shell input text '%sNova'
 sleep 1
@@ -124,3 +157,15 @@ adb root > /dev/null
 adb wait-for-device
 adb shell 'kill -9 $(pidof hr.zenplay.app)'
 expect_zen 0 300 'nakon rušenja zvukovi se vrate sami'
+
+# Nakon ponovnog otvaranja u donjoj traci čeka zadnja pjesma, ali ne svira.
+adb shell am start -W -n hr.zenplay.app/hr.zenplay.zenplay.MainActivity
+sleep 6
+tap 'Jutarnja kava Nova'
+shot 9-nastavak
+adb shell dumpsys media_session > "$out/nastavak.txt"
+if grep -A25 'hr.zenplay.app' "$out/nastavak.txt" | grep -qE 'state=(PLAYING|3)'; then
+  echo 'Neuspjeh: aplikacija je sama počela svirati'
+  exit 1
+fi
+echo 'U redu: zadnja pjesma čeka nastavak'

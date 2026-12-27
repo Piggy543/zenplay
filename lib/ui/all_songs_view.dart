@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -10,6 +12,8 @@ import 'message_view.dart';
 import 'rename_song.dart';
 import 'searchable_songs.dart';
 import 'song_tile.dart';
+
+enum _Action { addToPlaylist, rename }
 
 /// Sve pjesme s mobitela, uz traženje dopuštenja kad ga nema.
 class AllSongsView extends ConsumerWidget {
@@ -24,26 +28,37 @@ class AllSongsView extends ConsumerWidget {
         valueListenable: playback.currentSong,
         builder: (context, current, _) => SearchableSongs(
           songs: songs,
+          header: _PlayAll(songs),
           itemBuilder: (context, song) => SongTile(
             song: song,
             playing: song.id == current?.id,
             // Nakon pronađene pjesme sviranje se nastavlja cijelim popisom.
             onTap: () => playback.playSongs(songs, index: songs.indexOf(song)),
-            trailing: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                IconButton(
-                  tooltip: l10n.addToPlaylist,
-                  visualDensity: VisualDensity.compact,
-                  onPressed: () => showAddToPlaylist(context, song),
-                  icon: const Icon(Icons.playlist_add),
-                ),
-                IconButton(
-                  tooltip: l10n.renameSong,
-                  visualDensity: VisualDensity.compact,
-                  onPressed: () => renameSong(context, ref, song),
-                  icon: const Icon(Icons.edit_outlined, size: 20),
-                ),
+            trailing: PopupMenuButton<_Action>(
+              tooltip: l10n.more,
+              onSelected: (action) => switch (action) {
+                _Action.addToPlaylist => showAddToPlaylist(context, song),
+                _Action.rename => renameSong(context, ref, song),
+              },
+              itemBuilder: (_) => [
+                for (final (action, icon, label) in [
+                  (
+                    _Action.addToPlaylist,
+                    Icons.playlist_add,
+                    l10n.addToPlaylist,
+                  ),
+                  (_Action.rename, Icons.edit_outlined, l10n.renameSong),
+                ])
+                  PopupMenuItem(
+                    value: action,
+                    child: Row(
+                      spacing: 12,
+                      children: [
+                        Icon(icon),
+                        Flexible(child: Text(label)),
+                      ],
+                    ),
+                  ),
               ],
             ),
           ),
@@ -51,6 +66,44 @@ class AllSongsView extends ConsumerWidget {
       );
     },
   );
+}
+
+class _PlayAll extends ConsumerWidget {
+  const _PlayAll(this.songs);
+
+  final List<Song> songs;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    void play({required bool shuffle}) {
+      final playback = ref.read(playbackProvider)..setShuffle(shuffle);
+      unawaited(playback.playSongs(songs));
+    }
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      child: Row(
+        spacing: 8,
+        children: [
+          Expanded(
+            child: FilledButton.icon(
+              onPressed: () => play(shuffle: false),
+              icon: const Icon(Icons.play_arrow),
+              label: Text(l10n.playAll),
+            ),
+          ),
+          Expanded(
+            child: FilledButton.tonalIcon(
+              onPressed: () => play(shuffle: true),
+              icon: const Icon(Icons.shuffle),
+              label: Text(l10n.shuffled),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 /// Prikazuje sadržaj tek kad su pjesme učitane, a inače što treba napraviti.

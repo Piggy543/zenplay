@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../library/song.dart';
+import 'saved_queue.dart';
 
 /// Ono što ekrani i timer znaju o sviranju.
 abstract interface class Playback {
@@ -17,6 +18,12 @@ abstract interface class Playback {
   /// Javlja da je glazba stala zbog opcije "Stani nakon ove pjesme".
   Stream<void> get stoppedAfterCurrent;
 
+  /// Trenutni red pjesama; `null` dok ništa nije odabrano.
+  SavedQueue? get queueState;
+
+  /// Priprema spremljeni red na zadnjem mjestu, ali ga ne pušta.
+  Future<void> restore(SavedQueue queue, Duration at);
+
   /// Bez zadanog [index] prvu pjesmu bira način sviranja.
   Future<void> playSongs(List<Song> songs, {int? index, String? title});
 
@@ -25,6 +32,9 @@ abstract interface class Playback {
   Future<void> play();
   Future<void> pause();
   Future<void> seek(Duration position);
+
+  /// Glasnoća samo ove aplikacije, od 0 do 1.
+  Future<void> setVolume(double volume);
   Future<void> skipToNext();
   Future<void> skipToPrevious();
   void setStopAfterCurrent(bool value);

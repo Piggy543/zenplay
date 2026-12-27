@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zenplay/app.dart';
 import 'package:zenplay/library/song.dart';
 import 'package:zenplay/library/song_library.dart';
+import 'package:zenplay/playlists/playlists.dart';
 import 'package:zenplay/providers.dart';
 import 'package:zenplay/quiet/quiet_while_playing.dart';
 import 'package:zenplay/timer/sleep_timer.dart';
@@ -70,8 +71,8 @@ void main() {
     expect(find.text('1:05'), findsOneWidget);
 
     await tester.tap(find.text('Stani nakon ove pjesme'));
-    await tester.tap(find.text('Nasumično'));
-    await tester.tap(find.text('Ponavljaj'));
+    await tester.tap(find.byTooltip('Nasumično'));
+    await tester.tap(find.byTooltip('Ponavljaj'));
     expect(playback.stopAfterCurrent.value, isTrue);
     expect(playback.shuffle.value, isTrue);
     expect(playback.repeat.value, isTrue);
@@ -129,7 +130,9 @@ void main() {
   testWidgets('obrisana datoteka je označena i ne svira', (tester) async {
     await openSongs(tester);
     for (final row in [0, 1]) {
-      await tester.tap(find.byTooltip('Dodaj na playlistu').at(row));
+      await tester.tap(find.byTooltip('Više mogućnosti').at(row));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Dodaj na playlistu'));
       await tester.pumpAndSettle();
       if (row == 0) {
         await tester.tap(find.text('Nova playlista'));
@@ -231,7 +234,7 @@ void main() {
     await open(tester);
     await tester.tap(find.byTooltip('Postavke'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byType(Switch));
+    await tester.tap(find.byType(Switch).first);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Otvori postavke'));
     await tester.pumpAndSettle();
@@ -245,7 +248,7 @@ void main() {
     await tester.tap(find.byTooltip('Postavke'));
     await tester.pumpAndSettle();
     expect(find.text('Radi na Androidu 10 i novijem.'), findsOneWidget);
-    expect(tester.widget<Switch>(find.byType(Switch)).onChanged, isNull);
+    expect(tester.widget<Switch>(find.byType(Switch).first).onChanged, isNull);
   });
 
   testWidgets('odabrani izgled vrijedi odmah', (tester) async {
@@ -286,7 +289,9 @@ void main() {
     await tester.pumpAndSettle();
 
     Future<void> rename(String name) async {
-      await tester.tap(find.byTooltip('Preimenuj pjesmu').last);
+      await tester.tap(find.byTooltip('Više mogućnosti').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Preimenuj pjesmu'));
       await tester.pumpAndSettle();
       await tester.enterText(dialogField, name);
       await tester.pump();
@@ -336,5 +341,43 @@ void main() {
     playback.isPlaying.value = false;
     await tester.pumpAndSettle();
     expect(tester.getTopLeft(find.text(title).last).dx, before);
+  });
+
+  testWidgets('sviraj sve i nasumično određuju način sviranja', (tester) async {
+    await openSongs(tester);
+    await tester.tap(find.text('Nasumično'));
+    await tester.pumpAndSettle();
+    expect(playback.shuffle.value, isTrue);
+    await tester.tap(find.text('Sviraj sve'));
+    await tester.pumpAndSettle();
+    expect(playback.shuffle.value, isFalse);
+    expect(playback.queue, testSongs);
+  });
+
+  testWidgets('playlista svira iz popisa, a maknuta pjesma se vraća', (
+    tester,
+  ) async {
+    await open(tester);
+    ProviderScope.containerOf(tester.element(find.byType(MaterialApp)))
+        .read(playlistsProvider.notifier)
+        .create('Vožnja', songs: testSongs);
+    await tester.pumpAndSettle();
+    expect(find.text('3 pjesme · 9 min'), findsOneWidget);
+    await tester.tap(find.byTooltip('Sviraj playlistu'));
+    await tester.pumpAndSettle();
+    expect(playback.queue, testSongs);
+    expect(playback.playingFrom.value, 'Vožnja');
+
+    await tester.tap(find.text('Vožnja'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Makni s playliste').at(1));
+    await tester.pumpAndSettle();
+    expect(find.text('Druga'), findsNothing);
+    await tester.tap(find.text('Poništi'));
+    await tester.pumpAndSettle();
+    expect(
+      tester.getCenter(find.text('Druga')).dy,
+      lessThan(tester.getCenter(find.text('Treća')).dy),
+    );
   });
 }

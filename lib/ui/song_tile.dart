@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../l10n/app_localizations.dart';
 import '../library/song.dart';
+import 'cover.dart';
 import 'format.dart';
 
 class SongTile extends StatelessWidget {
@@ -21,26 +22,33 @@ class SongTile extends StatelessWidget {
 
   /// Datoteke više nema na mobitelu.
   final bool missing;
+
+  /// Ispred slike, npr. kvačica ili ručka za premještanje.
   final Widget? leading;
   final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final artist = song.artist ?? l10n.unknownArtist;
-    final icon = missing
-        ? Icons.music_off_outlined
-        : (playing ? Icons.graphic_eq : Icons.music_note);
+    final details = [?song.artist, formatDuration(song.duration)].join(' · ');
+    final cover = missing
+        ? const SizedBox.square(
+            dimension: 44,
+            child: Icon(Icons.music_off_outlined),
+          )
+        : SongCover(song, size: 44, playing: playing);
     return ListTile(
       enabled: !missing,
       selected: playing,
-      contentPadding: const EdgeInsets.only(left: 16, right: 4),
-      leading: leading ?? Icon(icon),
+      selectedTileColor: Theme.of(context).colorScheme.primary
+          .withValues(alpha: 0.1),
+      contentPadding: EdgeInsets.only(left: leading == null ? 16 : 8, right: 4),
+      leading: leading == null
+          ? cover
+          : Row(mainAxisSize: MainAxisSize.min, children: [leading!, cover]),
       title: Text(song.title),
       subtitle: Text(
-        missing
-            ? l10n.songMissing
-            : '$artist · ${formatDuration(song.duration)}',
+        missing ? l10n.songMissing : details,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
       ),

@@ -2,11 +2,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/app_localizations.dart';
+import '../library/song.dart';
+import '../library/song_library.dart';
+import '../playlists/playlist.dart';
 import '../playlists/playlists.dart';
+import '../providers.dart';
+import 'cover.dart';
+import 'format.dart';
 import 'message_view.dart';
 import 'name_dialog.dart';
 import 'playlist_screen.dart';
-import 'theme.dart';
 
 /// Izrađuje playlistu i odmah je otvara, da se u nju dodaju pjesme.
 Future<void> createPlaylist(BuildContext context, WidgetRef ref) async {
@@ -22,6 +27,32 @@ Future<void> createPlaylist(BuildContext context, WidgetRef ref) async {
 Future<void> openPlaylist(BuildContext context, int id) => Navigator.of(
   context,
 ).push(MaterialPageRoute<void>(builder: (_) => PlaylistScreen(playlistId: id)));
+
+/// Pušta playlistu bez otvaranja. Kad to ne može, otvori je, jer ondje piše
+/// što nedostaje: dopuštenje, popis pjesama ili same datoteke.
+Future<void> _play(
+  BuildContext context,
+  WidgetRef ref,
+  Playlist playlist,
+) async {
+  final playback = ref.read(playbackProvider);
+  var songs = const <Song>[];
+  final permission = await ref.read(permissionProvider.future);
+  if (!context.mounted) return;
+  if (permission == MusicPermission.granted) {
+    try {
+      final finder = SongFinder(await ref.read(songsProvider.future));
+      songs = playlist.songs.map(finder.findOnDevice).nonNulls.toList();
+    } on Exception catch (error) {
+      debugPrint('Popis pjesama nije učitan: $error');
+    }
+  }
+  if (songs.isNotEmpty) {
+    await playback.playSongs(songs, title: playlist.name);
+  } else if (context.mounted) {
+    await openPlaylist(context, playlist.id);
+  }
+}
 
 class PlaylistsView extends ConsumerWidget {
   const PlaylistsView({super.key});
@@ -52,36 +83,38 @@ class PlaylistsView extends ConsumerWidget {
           child: ListTile(
             contentPadding: const EdgeInsets.symmetric(
               horizontal: 12,
-              vertical: 4,
+              vertical: 6,
             ),
-            leading: PlaylistCover(playlist.id),
+            leading: IconCover(playlist.id, size: 56, icon: Icons.queue_music),
             title: Text(
               playlist.name,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
-            subtitle: Text(l10n.songCount(playlist.songs.length)),
+            subtitle: Text(
+              [
+                l10n.songCount(playlist.songs.length),
+                if (playlist.songs.isNotEmpty)
+                  formatTotal(
+                    l10n,
+                    playlist.songs.fold(
+                      Duration.zero,
+                      (total, song) => total + song.duration,
+                    ),
+                  ),
+              ].join(' · '),
+            ),
+            trailing: playlist.songs.isEmpty
+                ? null
+                : IconButton.filledTonal(
+                    tooltip: l10n.playPlaylist,
+                    onPressed: () => _play(context, ref, playlist),
+                    icon: const Icon(Icons.play_arrow),
+                  ),
             onTap: () => openPlaylist(context, playlist.id),
           ),
         );
       },
     );
   }
-}
-
-class PlaylistCover extends StatelessWidget {
-  const PlaylistCover(this.id, {super.key});
-
-  final int id;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    width: 48,
-    height: 48,
-    decoration: BoxDecoration(
-      color: coverColors[id % coverColors.length],
-      borderRadius: BorderRadius.circular(12),
-    ),
-    child: const Icon(Icons.queue_music, color: Colors.white),
-  );
 }

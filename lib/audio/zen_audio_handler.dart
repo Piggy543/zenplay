@@ -8,6 +8,7 @@ import 'package:just_audio/just_audio.dart';
 import '../library/song.dart';
 import 'play_queue.dart';
 import 'playback.dart';
+import 'saved_queue.dart';
 
 /// Povezuje player, red pjesama i kontrole u obavijesti.
 ///
@@ -69,6 +70,19 @@ class ZenAudioHandler extends BaseAudioHandler implements Playback {
     playingFrom.value = title;
     if (await _load(_queue.current!)) await play();
   }
+
+  @override
+  SavedQueue? get queueState => _queue.save(title: playingFrom.value);
+
+  @override
+  Future<void> restore(SavedQueue queue, Duration at) async {
+    _queue.restore(queue);
+    playingFrom.value = queue.title;
+    await _load(_queue.current!, at: at);
+  }
+
+  @override
+  Future<void> setVolume(double volume) => _player.setVolume(volume);
 
   @override
   void replaceSong(Song renamed) {
@@ -160,14 +174,17 @@ class ZenAudioHandler extends BaseAudioHandler implements Playback {
 
   /// Učitava pjesmu, a datoteke koje se ne mogu otvoriti preskače.
   /// Vraća `false` ako nema što svirati ili je u međuvremenu odabrana druga.
-  Future<bool> _load(Song song) async {
+  Future<bool> _load(Song song, {Duration? at}) async {
     Song? candidate = song;
     // Uz ponavljanje red nema kraja, pa se svaka pjesma pokuša samo jednom.
     for (var tries = 0; candidate != null && tries < _queue.length; tries++) {
       _show(candidate);
       _loading++;
       try {
-        await _player.setAudioSource(AudioSource.uri(candidate.uri));
+        await _player.setAudioSource(
+          AudioSource.uri(candidate.uri),
+          initialPosition: tries == 0 ? at : null,
+        );
         return true;
       } on PlayerInterruptedException {
         return false;
@@ -193,6 +210,9 @@ class ZenAudioHandler extends BaseAudioHandler implements Playback {
         artist: song.artist,
         album: song.album,
         duration: song.duration,
+        // Slika albuma u obavijesti i na zaključanom ekranu.
+        artUri: song.uri.isScheme('content') ? song.uri : null,
+        extras: const {'loadThumbnailUri': 'true'},
       ),
     );
   }

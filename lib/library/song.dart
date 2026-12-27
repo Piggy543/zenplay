@@ -12,7 +12,8 @@ class Song {
   factory Song.fromMap(Map<Object?, Object?> map) => Song(
     id: map['id']! as int,
     uri: Uri.parse(map['uri']! as String),
-    title: map['title'] as String? ?? '',
+    title: (map['name'] ?? map['title']) as String? ?? '',
+    fileTitle: map['title'] as String? ?? '',
     artist: map['artist'] as String?,
     album: map['album'] as String?,
     duration: Duration(milliseconds: map['durationMs'] as int? ?? 0),
@@ -22,6 +23,7 @@ class Song {
     'id': id,
     'uri': uri.toString(),
     'title': fileTitle,
+    if (title != fileTitle) 'name': title,
     'artist': artist,
     'album': album,
     'durationMs': duration.inMilliseconds,

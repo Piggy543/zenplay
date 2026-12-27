@@ -56,6 +56,13 @@ class Playlists extends Notifier<List<Playlist>> {
     (list) => list.copyWith(songs: [...list.songs]..removeAt(index)),
   );
 
+  void insertSong(int id, int index, Song song) => _update(
+    id,
+    (list) => list.copyWith(
+      songs: [...list.songs]..insert(min(index, list.songs.length), song),
+    ),
+  );
+
   /// [to] je položaj nakon što je pjesma izvađena s mjesta [from].
   void moveSong(int id, int from, int to) => _update(id, (list) {
     final songs = [...list.songs];

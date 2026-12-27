@@ -140,6 +140,24 @@ class _Songs extends ConsumerWidget {
   final Playlist playlist;
   final List<Song> onDevice;
 
+  void _remove(BuildContext context, Playlists playlists, int index) {
+    final l10n = AppLocalizations.of(context);
+    final song = playlist.songs[index];
+    playlists.removeSong(playlist.id, index);
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(l10n.removedFromPlaylist(song.title)),
+          persist: false,
+          action: SnackBarAction(
+            label: l10n.undo,
+            onPressed: () => playlists.insertSong(playlist.id, index, song),
+          ),
+        ),
+      );
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
@@ -188,14 +206,14 @@ class _Songs extends ConsumerWidget {
             leading: ReorderableDragStartListener(
               index: index,
               child: const SizedBox(
-                width: 32,
+                width: 36,
                 height: 48,
                 child: Icon(Icons.drag_handle),
               ),
             ),
             trailing: IconButton(
               tooltip: l10n.removeFromPlaylist,
-              onPressed: () => playlists.removeSong(playlist.id, index),
+              onPressed: () => _remove(context, playlists, index),
               icon: const Icon(Icons.close),
             ),
           );

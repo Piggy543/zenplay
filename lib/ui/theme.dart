@@ -1,13 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Podloge ikona playlista, dovoljno tamne za bijeli znak.
-const coverColors = [
-  Color(0xFF6D4BD8),
-  Color(0xFF5B6B9A),
-  Color(0xFFC2347F),
-  Color(0xFF4A4478),
-];
-
 /// Boje iz plana: tamnoplava i siva podloga, ljubičasta za glavno i uključeno,
 /// roza samo za napredak pjesme.
 ThemeData zenTheme(Brightness brightness) {
