@@ -37,11 +37,12 @@ class SongTile extends StatelessWidget {
             child: Icon(Icons.music_off_outlined),
           )
         : SongCover(song, size: 44, playing: playing);
+    final colors = Theme.of(context).colorScheme;
     return ListTile(
       enabled: !missing,
       selected: playing,
-      selectedTileColor: Theme.of(context).colorScheme.primary
-          .withValues(alpha: 0.1),
+      selectedColor: colors.tertiary,
+      selectedTileColor: colors.tertiary.withValues(alpha: 0.06),
       contentPadding: EdgeInsets.only(left: leading == null ? 16 : 8, right: 4),
       leading: leading == null
           ? cover

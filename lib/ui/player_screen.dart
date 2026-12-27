@@ -14,6 +14,10 @@ import 'sliding_text.dart';
 import 'song_progress.dart';
 import 'timer_screen.dart';
 
+Future<void> openPlayer(BuildContext context) =>
+    Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => const PlayerScreen()));
+
 class PlayerScreen extends ConsumerWidget {
   const PlayerScreen({super.key});
 
@@ -80,126 +84,158 @@ class _Player extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    // Na nižim ekranima slika se smanji, da opcije ostanu vidljive.
-    final cover = (MediaQuery.sizeOf(context).height - 540).clamp(104.0, 300.0);
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
-      children: [
-        Center(child: SongCover(song, size: cover)),
-        const SizedBox(height: 28),
-        ValueListenableBuilder(
-          valueListenable: playback.isPlaying,
-          builder: (context, playing, _) => SlidingText(
-            song.title,
-            sliding: playing,
-            style: theme.textTheme.titleLarge,
-            textAlign: TextAlign.center,
+    final screen = MediaQuery.sizeOf(context);
+    final largeText = MediaQuery.textScalerOf(context).scale(1) > 1.3;
+    final options = [
+      ValueListenableBuilder(
+        valueListenable: playback.stopAfterCurrent,
+        builder: (context, value, _) => MergeSemantics(
+          child: Semantics(
+            toggled: value,
+            child: _Option(
+              icon: Icons.stop_circle_outlined,
+              title: l10n.stopAfterThisSong,
+              state: value ? l10n.optionOn : l10n.optionOff,
+              active: value,
+              onTap: () => playback.setStopAfterCurrent(!value),
+            ),
           ),
         ),
-        const SizedBox(height: 4),
-        Text(
-          song.artist ?? l10n.unknownArtist,
-          style: theme.textTheme.bodyMedium?.copyWith(
+      ),
+      TimerCountdown(
+        builder: (context, remaining) => _Option(
+          icon: Icons.timer_outlined,
+          title: l10n.timer,
+          state: remaining == null
+              ? l10n.optionOff
+              : l10n.timerRemaining(remaining),
+          active: remaining != null,
+          onTap: () => openTimer(context),
+        ),
+      ),
+    ];
+    final controls = [
+      ValueListenableBuilder(
+        valueListenable: playback.isPlaying,
+        builder: (context, playing, _) => SlidingText(
+          song.title,
+          sliding: playing,
+          style: theme.textTheme.titleLarge,
+          textAlign: TextAlign.center,
+        ),
+      ),
+      const SizedBox(height: 4),
+      Text(
+        song.artist ?? l10n.unknownArtist,
+        style: theme.textTheme.bodyMedium?.copyWith(
+          color: theme.colorScheme.onSurfaceVariant,
+        ),
+        textAlign: TextAlign.center,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
+      const SizedBox(height: 8),
+      SongProgress(
+        key: ValueKey(song.uri),
+        playback: playback,
+        duration: song.duration,
+      ),
+      Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        spacing: 8,
+        children: [
+          _ModeButton(
+            icon: Icons.shuffle,
+            label: l10n.shuffled,
+            value: playback.shuffle,
+            onChanged: playback.setShuffle,
+          ),
+          IconButton(
+            tooltip: l10n.previousSong,
+            iconSize: 32,
+            onPressed: playback.skipToPrevious,
+            icon: const Icon(Icons.skip_previous),
+          ),
+          PlayButton(playback, large: true),
+          IconButton(
+            tooltip: l10n.nextSong,
+            iconSize: 32,
+            onPressed: playback.skipToNext,
+            icon: const Icon(Icons.skip_next),
+          ),
+          _ModeButton(
+            icon: Icons.repeat,
+            label: l10n.repeating,
+            value: playback.repeat,
+            onChanged: playback.setRepeat,
+          ),
+        ],
+      ),
+      const SizedBox(height: 4),
+      ListenableBuilder(
+        listenable: Listenable.merge([playback.shuffle, playback.repeat]),
+        builder: (context, _) => Text(
+          [
+            playback.shuffle.value ? l10n.shuffled : l10n.inOrder,
+            playback.repeat.value ? l10n.repeating : l10n.once,
+          ].join(' · '),
+          style: theme.textTheme.bodySmall?.copyWith(
             color: theme.colorScheme.onSurfaceVariant,
           ),
           textAlign: TextAlign.center,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
         ),
-        const SizedBox(height: 8),
-        SongProgress(
-          key: ValueKey(song.uri),
-          playback: playback,
-          duration: song.duration,
-        ),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          spacing: 8,
-          children: [
-            _ModeButton(
-              icon: Icons.shuffle,
-              label: l10n.shuffled,
-              value: playback.shuffle,
-              onChanged: playback.setShuffle,
-            ),
-            IconButton(
-              tooltip: l10n.previousSong,
-              iconSize: 32,
-              onPressed: playback.skipToPrevious,
-              icon: const Icon(Icons.skip_previous),
-            ),
-            PlayButton(playback, large: true),
-            IconButton(
-              tooltip: l10n.nextSong,
-              iconSize: 32,
-              onPressed: playback.skipToNext,
-              icon: const Icon(Icons.skip_next),
-            ),
-            _ModeButton(
-              icon: Icons.repeat,
-              label: l10n.repeating,
-              value: playback.repeat,
-              onChanged: playback.setRepeat,
-            ),
-          ],
-        ),
-        const SizedBox(height: 4),
-        ListenableBuilder(
-          listenable: Listenable.merge([playback.shuffle, playback.repeat]),
-          builder: (context, _) => Text(
-            [
-              playback.shuffle.value ? l10n.shuffled : l10n.inOrder,
-              playback.repeat.value ? l10n.repeating : l10n.once,
-            ].join(' · '),
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-            textAlign: TextAlign.center,
-          ),
-        ),
-        const SizedBox(height: 20),
+      ),
+      const SizedBox(height: 20),
+      // Uz velika slova dvije pločice jedna uz drugu lome riječi.
+      if (largeText)
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 12,
+          children: options,
+        )
+      else
         IntrinsicHeight(
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: 12,
-            children: [
-              Expanded(
-                child: ValueListenableBuilder(
-                  valueListenable: playback.stopAfterCurrent,
-                  builder: (context, value, _) => MergeSemantics(
-                    child: Semantics(
-                      toggled: value,
-                      child: _Option(
-                        icon: Icons.stop_circle_outlined,
-                        title: l10n.stopAfterThisSong,
-                        state: value ? l10n.optionOn : l10n.optionOff,
-                        active: value,
-                        onTap: () => playback.setStopAfterCurrent(!value),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              Expanded(
-                child: TimerCountdown(
-                  builder: (context, remaining) => _Option(
-                    icon: Icons.timer_outlined,
-                    title: l10n.timer,
-                    state: remaining == null
-                        ? l10n.optionOff
-                        : l10n.timerRemaining(remaining),
-                    active: remaining != null,
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => const TimerScreen(),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ],
+            children: [for (final option in options) Expanded(child: option)],
           ),
         ),
+    ];
+    if (screen.width > screen.height) {
+      return Row(
+        children: [
+          Expanded(
+            child: LayoutBuilder(
+              builder: (context, area) => Center(
+                child: SongCover(
+                  song,
+                  size: (area.biggest.shortestSide - 48).clamp(104.0, 300.0),
+                ),
+              ),
+            ),
+          ),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(8, 8, 24, 16),
+              children: controls,
+            ),
+          ),
+        ],
+      );
+    }
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
+      children: [
+        // Na nižim ekranima slika se smanji, da opcije ostanu vidljive.
+        Center(
+          child: SongCover(
+            song,
+            size: (screen.height - 540).clamp(104.0, 300.0),
+          ),
+        ),
+        const SizedBox(height: 28),
+        ...controls,
       ],
     );
   }
@@ -229,7 +265,7 @@ class _FavoriteButton extends ConsumerWidget {
   }
 }
 
-/// Način sviranja kao ikona; uključen je na ljubičastoj podlozi.
+/// Način sviranja kao ikona; uključen je roza.
 class _ModeButton extends StatelessWidget {
   const _ModeButton({
     required this.icon,
@@ -251,7 +287,7 @@ class _ModeButton extends StatelessWidget {
       return button(
         tooltip: label,
         isSelected: selected,
-        color: selected ? Theme.of(context).colorScheme.primary : null,
+        color: selected ? Theme.of(context).colorScheme.tertiary : null,
         onPressed: () => onChanged(!selected),
         icon: Icon(icon),
       );
@@ -290,7 +326,7 @@ class _Option extends StatelessWidget {
           child: Row(
             spacing: 12,
             children: [
-              Icon(icon, color: colors.primary),
+              Icon(icon, color: active ? colors.tertiary : colors.primary),
               Expanded(
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,

@@ -27,7 +27,6 @@ class SongRenamer(private val activity: Activity) {
     )
 
     private val mainThread = Handler(Looper.getMainLooper())
-    private var waiting: Request? = null
 
     /** Javlja `true` kad je gotovo, a `false` ako korisnik odbije. */
     fun rename(id: Long, name: String, result: MethodChannel.Result) {
@@ -114,5 +113,8 @@ class SongRenamer(private val activity: Activity) {
 
     private companion object {
         const val REQUEST_CODE = 7302
+
+        /** Zajedničko, jer Android može ponovno izraditi ekran dok čeka potvrdu. */
+        var waiting: Request? = null
     }
 }

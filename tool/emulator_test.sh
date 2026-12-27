@@ -14,7 +14,16 @@ adb logcat -c
   grep -m1 'ZENPLAY_UGASI_EKRAN' < <(adb logcat) > /dev/null
   adb shell input keyevent 223
 ) &
-timeout 900 flutter test integration_test/playback_test.dart
+sounds_right() {
+  timeout 900 flutter test integration_test/playback_test.dart | tee "$out/sviranje.txt"
+}
+# Alat se ponekad ne uspije spojiti na emulator, pa nijedan test ni ne počne.
+# Samo se tada pokušava još jednom; pravi pad testa ostaje pad.
+sounds_right || {
+  grep -q 'Failed to start Dart Development Service' "$out/sviranje.txt"
+  echo 'Alat se nije spojio na emulator, pokušavam još jednom'
+  sounds_right
+}
 
 # Release verzija: prave datoteke iz mape Music i slike u obje teme.
 adb shell input keyevent 224
@@ -76,6 +85,26 @@ if found:
   sleep 2
 }
 shot() { adb exec-out screencap -p > "$out/$1.png"; }
+# Tri Androidove tipke na dnu moraju se vidjeti: dovoljno točaka na traci mora
+# se jasno razlikovati od podloge.
+adb shell cmd overlay enable com.android.internal.systemui.navbar.threebutton
+navigation_visible() { # <opis teme>
+  adb exec-out screencap > "$songs/tipke.raw"
+  python3 - "$songs/tipke.raw" "$1" <<'PY'
+import struct, sys
+from collections import Counter
+raw = open(sys.argv[1], "rb").read()
+width, height = struct.unpack("<II", raw[:8])
+row = width * 4
+# Pixel 6: traka je visoka 48 dp, oko 126 točaka.
+bar = raw[-(row * 120):]
+light = [(r * 3 + g * 6 + b) // 10 for r, g, b in zip(bar[0::4], bar[1::4], bar[2::4])]
+background = Counter(light).most_common(1)[0][0]
+clear = sum(abs(value - background) > 90 for value in light)
+print(f"Tipke, {sys.argv[2]}: podloga {background}, jasnih točaka {clear}")
+sys.exit(clear < 300)
+PY
+}
 adb shell am start -W -n hr.zenplay.app/hr.zenplay.zenplay.MainActivity
 sleep 5
 shot 1-dopustenje
@@ -85,6 +114,7 @@ adb shell cmd uimode night yes
 adb shell am start -W -n hr.zenplay.app/hr.zenplay.zenplay.MainActivity
 sleep 5
 shot 2-popis-tamna
+navigation_visible 'tamna tema'
 # Sigurnosna kopija: spremi, obriši sve podatke aplikacije kao na novom mobitelu
 # i vrati.
 tap 'Sve pjesme'
@@ -183,6 +213,7 @@ shot 3-sviranje-tamna
 adb shell cmd uimode night no
 sleep 3
 shot 4-sviranje-svijetla
+navigation_visible 'svijetla tema'
 adb shell cmd statusbar expand-notifications
 sleep 3
 shot 5-obavijest

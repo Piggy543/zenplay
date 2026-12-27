@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../l10n/app_localizations.dart';
 import '../library/song.dart';
+import '../playlists/playlist.dart';
 import '../playlists/playlists.dart';
 import '../providers.dart';
 import 'add_to_playlist.dart';
@@ -41,6 +42,32 @@ class SongMenu extends ConsumerWidget {
       );
   }
 
+  void _toggleFavorite(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final playlists = ref.read(playlistsProvider.notifier);
+    final finder = SongFinder([song]);
+    final index = withFavorites(ref.read(playlistsProvider)).first.songs
+        .indexWhere((saved) => finder.findOnDevice(saved) != null);
+    playlists.toggleFavorite(song);
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            index == -1 ? l10n.favoriteAdded : l10n.favoriteRemoved,
+          ),
+          persist: false,
+          action: SnackBarAction(
+            label: l10n.undo,
+            // Maknuta pjesma vraća se na svoje mjesto.
+            onPressed: () => index == -1
+                ? playlists.toggleFavorite(song)
+                : playlists.insertSong(favoritesId, index, song),
+          ),
+        ),
+      );
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
@@ -49,8 +76,7 @@ class SongMenu extends ConsumerWidget {
       tooltip: l10n.more,
       onSelected: (action) => switch (action) {
         _Action.playNext => _playNext(context, ref),
-        _Action.favorite =>
-          ref.read(playlistsProvider.notifier).toggleFavorite(song),
+        _Action.favorite => _toggleFavorite(context, ref),
         _Action.addToPlaylist => showAddToPlaylist(context, song),
         _Action.rename => renameSong(context, ref, song),
         _Action.remove => onRemove!(),

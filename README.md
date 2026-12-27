@@ -16,6 +16,12 @@ flutter pub get
 flutter run --release
 ```
 
+Instalacija samo za novije mobitele (arm64), oko tri puta manja od zajedničke:
+
+```sh
+flutter build apk --release --target-platform android-arm64
+```
+
 ## Provjere
 
 ```sh

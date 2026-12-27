@@ -63,6 +63,14 @@ class MiniPlayer extends ConsumerWidget {
                     trailing: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
+                        TimerCountdown(
+                          builder: (context, remaining) => IconButton(
+                            tooltip: l10n.timer,
+                            color: remaining == null ? null : colors.tertiary,
+                            onPressed: () => openTimer(context),
+                            icon: const Icon(Icons.timer_outlined),
+                          ),
+                        ),
                         PlayButton(playback),
                         IconButton(
                           tooltip: l10n.nextSong,
@@ -71,11 +79,7 @@ class MiniPlayer extends ConsumerWidget {
                         ),
                       ],
                     ),
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => const PlayerScreen(),
-                      ),
-                    ),
+                    onTap: () => openPlayer(context),
                   ),
                   _Progress(playback, song),
                 ],

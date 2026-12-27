@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -17,6 +18,20 @@ class ZenPlayApp extends ConsumerWidget {
     darkTheme: zenTheme(Brightness.dark),
     localizationsDelegates: AppLocalizations.localizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
+    builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
+      value: _navigationStyle(Theme.of(context).brightness),
+      child: child!,
+    ),
     home: const HomeScreen(),
   );
 }
+
+/// Aplikacija se crta i ispod Androidovih tipki na dnu, a one su inače uvijek
+/// bijele, pa se na svijetloj podlozi ne vide.
+SystemUiOverlayStyle _navigationStyle(Brightness theme) => SystemUiOverlayStyle(
+  systemNavigationBarColor: Colors.transparent,
+  systemNavigationBarContrastEnforced: false,
+  systemNavigationBarIconBrightness: theme == Brightness.dark
+      ? Brightness.light
+      : Brightness.dark,
+);
