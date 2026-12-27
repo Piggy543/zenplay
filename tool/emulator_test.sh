@@ -108,7 +108,8 @@ tap Postavke
 tap 'Vrati playliste'
 sleep 3
 shot 12-otvaranje-kopije
-tap 'ZenPlay 2'
+# Cijeli naziv, jer dio naziva pogodi i gumb za pregled datoteke.
+tap "$(basename "$backup")"
 sleep 3
 tap Vrati
 adb shell input keyevent 4
