@@ -51,6 +51,10 @@ PY
 adb shell mkdir -p /sdcard/Music
 for song in "$songs"/*; do adb push "$song" /sdcard/Music/; done
 adb shell content call --uri content://media --method scan_volume --arg external_primary
+screen_texts() { # Slike iz CI-ja se ne vide u zapisu, pa se ispisuje tekst.
+  adb shell uiautomator dump /sdcard/ekran.xml > /dev/null || true
+  adb exec-out cat /sdcard/ekran.xml | grep -oE '(text|content-desc)="[^"]+"' || true
+}
 tap() { # <tekst ili opis elementa>
   adb shell uiautomator dump /sdcard/ekran.xml > /dev/null
   local point
@@ -66,7 +70,7 @@ if found:
     x1, y1, x2, y2 = map(int, re.findall(r"\d+", found[0]))
     print((x1 + x2) // 2, (y1 + y2) // 2)
 ' "$1")
-  [ -n "$point" ] || { echo "Nema na ekranu: $1"; return 1; }
+  [ -n "$point" ] || { echo "Nema na ekranu: $1"; screen_texts; return 1; }
   # shellcheck disable=SC2086
   adb shell input tap $point
   sleep 2
@@ -92,8 +96,10 @@ sleep 3
 shot 11-spremanje-kopije
 tap Save
 sleep 3
-backup=$(adb shell find /sdcard -name "'ZenPlay*.json'" 2> /dev/null | tr -d '\r' | sed -n 1p || true)
-adb shell cat "'$backup'" | grep -q '"app":"zenplay"'
+# Kosa crta na kraju je nužna: /sdcard je poveznica, a find je bez nje ne slijedi.
+backup=$(adb shell find /sdcard/ -name "'ZenPlay*.json'" 2> /dev/null | tr -d '\r' | sed -n 1p || true)
+[ -n "$backup" ] || { echo 'Kopija nije spremljena'; screen_texts; exit 1; }
+adb shell cat "'$backup'" | grep '"app":"zenplay"'
 adb shell pm clear hr.zenplay.app
 adb shell pm grant hr.zenplay.app android.permission.READ_MEDIA_AUDIO
 adb shell am start -W -n hr.zenplay.app/hr.zenplay.zenplay.MainActivity
@@ -109,7 +115,8 @@ adb shell input keyevent 4
 sleep 2
 shot 13-vracene-playliste
 tap Omiljene
-tap 'Jutarnja kava'
+# Samo se provjerava, bez dodira, da pjesma ne krene.
+screen_texts | grep 'Jutarnja kava'
 echo 'U redu: omiljene su vraćene iz kopije'
 adb shell am force-stop hr.zenplay.app
 adb shell am start -W -n hr.zenplay.app/hr.zenplay.zenplay.MainActivity
