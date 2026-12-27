@@ -150,6 +150,41 @@ void main() {
     expect(queue.next(), testSongs[2]);
   });
 
+  test('obrisanu pjesmu zamjenjuje sljedeća', () {
+    final queue = PlayQueue()..start(testSongs, 1);
+    expect(queue.remove(0), isTrue);
+    expect(queue.current, testSongs[1]);
+    expect(queue.remove(1), isTrue);
+    expect(queue.current, testSongs[2]);
+    // Zadnja nema sljedeću, a prazan red ne svira.
+    expect(queue.remove(2), isFalse);
+    expect(queue.current, isNull);
+    expect(queue.save(), isNull);
+
+    queue.start(testSongs, 2);
+    expect(queue.remove(2), isFalse);
+    expect(queue.current, testSongs[1]);
+    queue
+      ..repeat = true
+      ..start(testSongs, 2);
+    expect(queue.remove(2), isTrue);
+    expect(queue.current, testSongs[0]);
+  });
+
+  test('brisanje uz nasumično sviranje ne gubi ostale pjesme', () {
+    for (final queue in queues(shuffle: true, repeat: true)) {
+      queue
+        ..start(testSongs)
+        ..next()
+        ..remove(1);
+      expect(queue.length, 2);
+      expect(playThrough(queue, limit: 4).toSet(), {
+        testSongs[0],
+        testSongs[2],
+      });
+    }
+  });
+
   group('što slijedi', () {
     List<int> ids(PlayQueue queue) => [
       for (final song in queue.upcoming) song.id,

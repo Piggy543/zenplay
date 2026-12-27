@@ -8,10 +8,12 @@ import '../playlists/playlists.dart';
 import '../providers.dart';
 import 'all_songs_view.dart';
 import 'format.dart';
+import 'illustrations.dart';
 import 'message_view.dart';
 import 'mini_player.dart';
 import 'name_dialog.dart';
 import 'song_picker_screen.dart';
+import 'song_menu.dart';
 import 'song_tile.dart';
 
 enum _Action { rename, delete }
@@ -70,8 +72,7 @@ class PlaylistScreen extends ConsumerWidget {
     final songs = await Navigator.of(context).push<List<Song>>(
       MaterialPageRoute(
         builder: (_) => SongPickerScreen(
-          selected: ref
-              .read(playlistsProvider)
+          selected: withFavorites(ref.read(playlistsProvider))
               .firstWhere((list) => list.id == playlistId)
               .songs,
         ),
@@ -85,8 +86,7 @@ class PlaylistScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final playlist = ref
-        .watch(playlistsProvider)
+    final playlist = withFavorites(ref.watch(playlistsProvider))
         .where((list) => list.id == playlistId)
         .firstOrNull;
     // Playlista je upravo obrisana, a ekran se još zatvara.
@@ -123,8 +123,15 @@ class PlaylistScreen extends ConsumerWidget {
       ),
       body: playlist.songs.isEmpty
           ? MessageView(
-              icon: Icons.queue_music,
-              title: l10n.emptyPlaylistTitle,
+              picture: IllustrationView(
+                playlist.isFavorites
+                    ? Illustration.favorites
+                    : Illustration.playlists,
+              ),
+              title: playlist.isFavorites
+                  ? l10n.noFavoritesTitle
+                  : l10n.emptyPlaylistTitle,
+              body: playlist.isFavorites ? l10n.noFavoritesBody : null,
               action: l10n.chooseSongs,
               onAction: () => _chooseSongs(context, ref),
             )
@@ -213,11 +220,17 @@ class _Songs extends ConsumerWidget {
                 child: Icon(Icons.drag_handle),
               ),
             ),
-            trailing: IconButton(
-              tooltip: l10n.removeFromPlaylist,
-              onPressed: () => _remove(context, playlists, index),
-              icon: const Icon(Icons.close),
-            ),
+            trailing: song == null
+                ? IconButton(
+                    tooltip: l10n.removeFromPlaylist,
+                    onPressed: () => _remove(context, playlists, index),
+                    icon: const Icon(Icons.close),
+                  )
+                : SongMenu(
+                    song,
+                    onRemove: () => _remove(context, playlists, index),
+                    inFavorites: playlist.isFavorites,
+                  ),
           );
         },
       ),

@@ -107,6 +107,20 @@ void main() {
       });
     });
 
+    test('napredak ide od početka do isteka, a produženje ga smanji', () {
+      run((async, timer) {
+        expect(timer.progress, 0);
+        timer.start(const Duration(minutes: 10));
+        expect(timer.progress, 0);
+        async.elapse(const Duration(minutes: 5));
+        expect(timer.progress, 0.5);
+        timer.extend(const Duration(minutes: 10));
+        expect(timer.progress, 0.25);
+        async.elapse(const Duration(minutes: 15));
+        expect(timer.progress, 0);
+      });
+    });
+
     test('može se produžiti, zamijeniti i poništiti', () {
       run((async, timer) {
         timer.start(const Duration(minutes: 1));

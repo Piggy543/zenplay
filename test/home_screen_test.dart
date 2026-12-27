@@ -122,7 +122,12 @@ void main() {
     await tester.tap(find.text('Sviraj playlistu'));
     expect(playback.queue, [testSongs[0], testSongs[2]]);
 
-    await tester.tap(find.byTooltip('Više mogućnosti'));
+    await tester.tap(
+      find.descendant(
+        of: find.byType(AppBar),
+        matching: find.byTooltip('Više mogućnosti'),
+      ),
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.text('Obriši playlistu'));
     await tester.pumpAndSettle();
@@ -374,7 +379,14 @@ void main() {
 
     await tester.tap(find.text('Vožnja'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Makni s playliste').at(1));
+    await tester.tap(
+      find.descendant(
+        of: find.widgetWithText(ListTile, 'Druga'),
+        matching: find.byTooltip('Više mogućnosti'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Makni s playliste'));
     await tester.pumpAndSettle();
     expect(find.text('Druga'), findsNothing);
     await tester.tap(find.text('Poništi'));
@@ -383,6 +395,52 @@ void main() {
       tester.getCenter(find.text('Druga')).dy,
       lessThan(tester.getCenter(find.text('Treća')).dy),
     );
+  });
+
+  testWidgets('pjesma se iz playliste doda u omiljene i briše s mobitela', (
+    tester,
+  ) async {
+    await open(tester);
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(MaterialApp)),
+    );
+    container
+        .read(playlistsProvider.notifier)
+        .create('Vožnja', songs: testSongs);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Vožnja'));
+    await tester.pumpAndSettle();
+    Future<void> choose(String action) async {
+      await tester.tap(
+        find.descendant(
+          of: find.widgetWithText(ListTile, 'Druga'),
+          matching: find.byTooltip('Više mogućnosti'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(action));
+      await tester.pumpAndSettle();
+    }
+
+    await choose('Dodaj u omiljene');
+    expect(
+      container.read(playlistsProvider.notifier).isFavorite(testSongs[1]),
+      isTrue,
+    );
+
+    await choose('Obriši s mobitela');
+    expect(find.text('Obrisati „Druga”?'), findsOneWidget);
+    await tester.tap(find.text('Odustani'));
+    await tester.pumpAndSettle();
+    expect(library.found, testSongs);
+
+    await choose('Obriši s mobitela');
+    await tester.tap(find.text('Obriši'));
+    await tester.pumpAndSettle();
+    expect(find.text('Pjesma je obrisana s mobitela'), findsOneWidget);
+    expect(find.text('Druga'), findsNothing);
+    expect(library.found, [testSongs[0], testSongs[2]]);
+    expect(container.read(playlistsProvider).first.songs, isEmpty);
   });
 
   testWidgets('omiljene, sigurnosna kopija i vraćanje', (tester) async {
@@ -429,6 +487,44 @@ void main() {
     files.content = '{}';
     await settings('Vrati playliste iz datoteke');
     expect(find.text('Ova datoteka nije kopija iz ZenPlaya'), findsOneWidget);
+  });
+
+  testWidgets('prazne omiljene se vide i u njih se mogu dodati pjesme', (
+    tester,
+  ) async {
+    await open(tester);
+    expect(find.text('Još nema playlista'), findsOneWidget);
+    await tester.tap(find.text('Omiljene'));
+    await tester.pumpAndSettle();
+    expect(find.text('Još nema omiljenih pjesama'), findsOneWidget);
+    await tester.tap(find.text('Odaberi pjesme'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Druga'));
+    await tester.pump();
+    await tester.tap(find.text('Spremi'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sviraj playlistu'));
+    expect(playback.queue, [testSongs[1]]);
+  });
+
+  testWidgets('crteži stanu na mali ekran i uz povećan tekst', (tester) async {
+    library.granted = false;
+    await open(tester);
+    tester.view.physicalSize = const Size(640, 320);
+    tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Nova playlista'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sve pjesme'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Dopusti'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Dopusti'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'xyz');
+    await tester.pumpAndSettle();
+    expect(find.text('Nema takve pjesme'), findsOneWidget);
   });
 
   testWidgets('sviraj sljedeće i popis onoga što slijedi', (tester) async {

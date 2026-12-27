@@ -49,6 +49,28 @@ class SongNames extends Notifier<Map<String, String>> {
     return true;
   }
 
+  /// Briše datoteku s mobitela, a pjesmu s playlista i iz reda za sviranje.
+  /// Vraća `false` ako korisnik ne dopusti brisanje.
+  Future<bool> delete(Song song) async {
+    final library = ref.read(songLibraryProvider);
+    // Na mobitelu može ostati još jedna kopija iste pjesme.
+    final others = [
+      for (final other in await library.songs())
+        if (other.id != song.id) other,
+    ];
+    if (!await library.delete(song)) return false;
+
+    ref.read(playlistsProvider.notifier).songDeleted(song, others);
+    final key = _key(song);
+    _save({
+      for (final MapEntry(key: saved, :value) in state.entries)
+        if (saved != key || others.any((other) => _key(other) == key))
+          saved: value,
+    });
+    await ref.read(playbackProvider).removeSong(song);
+    return true;
+  }
+
   /// Dodaje nazive iz sigurnosne kopije.
   void restore(Map<String, String> saved) => _save({...state, ...saved});
 

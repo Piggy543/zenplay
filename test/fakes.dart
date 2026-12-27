@@ -58,6 +58,14 @@ class FakeSongLibrary implements SongLibrary {
     }
     return allowRename;
   }
+
+  bool allowDelete = true;
+
+  @override
+  Future<bool> delete(Song song) async {
+    if (allowDelete) found = [...found]..remove(song);
+    return allowDelete;
+  }
 }
 
 class FakePlayback implements Playback {
@@ -90,6 +98,12 @@ class FakePlayback implements Playback {
 
   @override
   final ValueNotifier<List<Song>> upcoming = ValueNotifier(const []);
+
+  @override
+  Future<void> removeSong(Song song) async {
+    queue = [...queue]..removeWhere((other) => other.id == song.id);
+    if (currentSong.value?.id == song.id) currentSong.value = queue.firstOrNull;
+  }
 
   @override
   Future<void> playNext(Song song) async =>

@@ -25,7 +25,7 @@ void main() {
     playback = await startPlayback();
     songs = [for (var id = 0; id < 3; id++) await _tone(id)];
     playback.currentSong.addListener(
-      () => started.add(playback.currentSong.value!.id),
+      () => started.add(playback.currentSong.value?.id ?? -1),
     );
   });
   setUp(() => started = []);
@@ -66,6 +66,21 @@ void main() {
     expect(playback.isPlaying.value, isTrue);
     await until(() => !playback.isPlaying.value, 'kraj zadnje');
     expect(started, [1, 9, 2]);
+  });
+
+  test('umjesto obrisane svira sljedeća, a prazan red stane', () async {
+    await playback.playSongs(songs.sublist(0, 2));
+    await until(() => playback.isPlaying.value, 'početak');
+    await playback.removeSong(songs[0]);
+    expect(playback.currentSong.value, songs[1]);
+    expect(playback.isPlaying.value, isTrue);
+    await playback.removeSong(songs[1]);
+    await until(() => !playback.isPlaying.value, 'zaustavljanje');
+    expect(started, [0, 1, -1]);
+    // Nakon toga sviranje opet radi.
+    await playback.playSongs([songs[2]]);
+    await until(() => playback.isPlaying.value, 'novi početak');
+    await playback.pause();
   });
 
   test('staje na kraju pjesme i s ugašenim ekranom', () async {

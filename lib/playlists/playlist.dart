@@ -34,6 +34,13 @@ class Playlist {
   final List<Song> songs;
 }
 
+/// Omiljene su uvijek prva playlista, iako se spremaju tek s prvom pjesmom.
+List<Playlist> withFavorites(List<Playlist> playlists) => [
+  if (!playlists.any((list) => list.isFavorites))
+    const Playlist(id: favoritesId, name: ''),
+  ...playlists,
+];
+
 /// Traži spremljenu pjesmu među pjesmama na mobitelu.
 ///
 /// Android nakon ponovnog kopiranja datoteke dodijeli novi broj, a stari može
