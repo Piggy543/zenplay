@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../playlists/playlists.dart';
 import '../providers.dart';
 import 'song.dart';
+import 'song_order.dart';
 
 final songNamesProvider = NotifierProvider<SongNames, Map<String, String>>(
   SongNames.new,
@@ -40,16 +41,23 @@ class SongNames extends Notifier<Map<String, String>> {
     final fresh = onDevice.where((s) => s.id == song.id).firstOrNull ?? song;
     final names = {...state}..remove(_key(song));
     if (fresh.title != name) names[_key(fresh)] = name;
-    // I kad je sadržaj isti, nova mapa ponovno učita popis (songsProvider).
-    state = names;
-    unawaited(
-      ref.read(preferencesProvider).setString(_prefsKey, jsonEncode(names)),
-    );
+    _save(names);
 
     final renamed = fresh.named(name);
     ref.read(playlistsProvider.notifier).replaceSong(song, renamed);
     ref.read(playbackProvider).replaceSong(renamed);
     return true;
+  }
+
+  /// Dodaje nazive iz sigurnosne kopije.
+  void restore(Map<String, String> saved) => _save({...state, ...saved});
+
+  void _save(Map<String, String> names) {
+    // I kad je sadržaj isti, nova mapa ponovno učita popis (songsProvider).
+    state = names;
+    unawaited(
+      ref.read(preferencesProvider).setString(_prefsKey, jsonEncode(names)),
+    );
   }
 }
 
@@ -64,18 +72,9 @@ List<Song> applyNames(List<Song> songs, Map<String, String> names) {
     name == null ? result.add(song) : renamed.add(song.named(name));
   }
   for (final song in renamed) {
-    final key = _sortKey(song.title);
-    final next = result.indexWhere((s) => _sortKey(s.title).compareTo(key) > 0);
+    final key = sortKey(song.title);
+    final next = result.indexWhere((s) => sortKey(s.title).compareTo(key) > 0);
     result.insert(next == -1 ? result.length : next, song);
   }
   return result;
 }
-
-/// Slova s kvačicama dolaze odmah nakon istih slova bez njih.
-String _sortKey(String title) => title
-    .toLowerCase()
-    .replaceAll('č', 'c\uFFF0')
-    .replaceAll('ć', 'c\uFFF1')
-    .replaceAll('đ', 'd\uFFF0')
-    .replaceAll('š', 's\uFFF0')
-    .replaceAll('ž', 'z\uFFF0');

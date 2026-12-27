@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../l10n/app_localizations.dart';
 import '../providers.dart';
+import 'backup_tiles.dart';
 import 'theme_choice.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
@@ -111,6 +112,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   .choose(selection.single),
             ),
           ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 24, 16, 0),
+            child: Text(
+              l10n.backup,
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+          ),
+          const BackupTiles(),
         ],
       ),
     );

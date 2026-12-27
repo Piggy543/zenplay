@@ -1,5 +1,8 @@
 import '../library/song.dart';
 
+/// Broj playliste s omiljenim pjesmama. Njezin naziv ovisi o jeziku aplikacije.
+const favoritesId = 0;
+
 class Playlist {
   const Playlist({required this.id, required this.name, this.songs = const []});
 
@@ -21,6 +24,8 @@ class Playlist {
   Playlist copyWith({String? name, List<Song>? songs}) =>
       Playlist(id: id, name: name ?? this.name, songs: songs ?? this.songs);
 
+  bool get isFavorites => id == favoritesId;
+
   final int id;
   final String name;
 
@@ -31,8 +36,8 @@ class Playlist {
 
 /// Traži spremljenu pjesmu među pjesmama na mobitelu.
 ///
-/// Android nakon premještanja ili ponovnog kopiranja datoteke dodijeli novi
-/// broj, pa se tada pjesma prepoznaje po naslovu, izvođaču i trajanju.
+/// Android nakon ponovnog kopiranja datoteke dodijeli novi broj, a stari može
+/// dati drugoj pjesmi. Zato prednost imaju naslov, izvođač i trajanje.
 class SongFinder {
   SongFinder(Iterable<Song> onDevice) {
     for (final song in onDevice) {
@@ -48,5 +53,9 @@ class SongFinder {
       (song.fileTitle, song.artist, song.duration);
 
   /// `null` ako datoteke više nema.
-  Song? findOnDevice(Song saved) => _byId[saved.id] ?? _byTags[_tags(saved)];
+  Song? findOnDevice(Song saved) {
+    final sameId = _byId[saved.id];
+    if (sameId != null && _tags(sameId) == _tags(saved)) return sameId;
+    return _byTags[_tags(saved)] ?? sameId;
+  }
 }

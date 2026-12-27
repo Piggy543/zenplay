@@ -68,7 +68,7 @@ void rememberSession(
     song = playback.currentSong.value;
     save();
   });
-  playback.shuffle.addListener(save);
+  playback.upcoming.addListener(save);
   playback.isPlaying.addListener(save);
   playback.position.listen((now) {
     place = now;

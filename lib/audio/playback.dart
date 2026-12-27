@@ -15,6 +15,9 @@ abstract interface class Playback {
   ValueListenable<bool> get repeat;
   Stream<Duration> get position;
 
+  /// Pjesme nakon trenutne, redom kojim će svirati.
+  ValueListenable<List<Song>> get upcoming;
+
   /// Javlja da je glazba stala zbog opcije "Stani nakon ove pjesme".
   Stream<void> get stoppedAfterCurrent;
 
@@ -29,6 +32,14 @@ abstract interface class Playback {
 
   /// Pjesma je preimenovana; sviranje se zbog toga ne prekida.
   void replaceSong(Song renamed);
+
+  /// Stavlja pjesmu iza trenutne, a ako ništa nije odabrano, odmah je pušta.
+  Future<void> playNext(Song song);
+
+  // Položaji su iz [upcoming].
+  void moveUpcoming(int from, int to);
+  void removeUpcoming(int index);
+  Future<void> skipToUpcoming(int index);
   Future<void> play();
   Future<void> pause();
   Future<void> seek(Duration position);

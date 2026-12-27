@@ -81,6 +81,39 @@ adb shell cmd uimode night yes
 adb shell am start -W -n hr.zenplay.app/hr.zenplay.zenplay.MainActivity
 sleep 5
 shot 2-popis-tamna
+# Sigurnosna kopija: spremi, obriši sve podatke aplikacije kao na novom mobitelu
+# i vrati.
+tap 'Sve pjesme'
+tap 'Više mogućnosti'
+tap 'Dodaj u omiljene'
+tap Postavke
+tap 'Spremi playliste'
+sleep 3
+shot 11-spremanje-kopije
+tap Save
+sleep 3
+backup=$(adb shell find /sdcard -name "'ZenPlay*.json'" 2> /dev/null | tr -d '\r' | sed -n 1p || true)
+adb shell cat "'$backup'" | grep -q '"app":"zenplay"'
+adb shell pm clear hr.zenplay.app
+adb shell pm grant hr.zenplay.app android.permission.READ_MEDIA_AUDIO
+adb shell am start -W -n hr.zenplay.app/hr.zenplay.zenplay.MainActivity
+sleep 5
+tap Postavke
+tap 'Vrati playliste'
+sleep 3
+shot 12-otvaranje-kopije
+tap 'ZenPlay 2'
+sleep 3
+tap Vrati
+adb shell input keyevent 4
+sleep 2
+shot 13-vracene-playliste
+tap Omiljene
+tap 'Jutarnja kava'
+echo 'U redu: omiljene su vraćene iz kopije'
+adb shell am force-stop hr.zenplay.app
+adb shell am start -W -n hr.zenplay.app/hr.zenplay.zenplay.MainActivity
+sleep 5
 # Dok svira, ekran se stalno mijenja pa ga uiautomator ne može pročitati. Zato se
 # postavke uključuju prije, a sviranjem se dalje upravlja tipkama slušalica.
 adb shell cmd notification allow_dnd hr.zenplay.app

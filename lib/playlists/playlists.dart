@@ -63,6 +63,70 @@ class Playlists extends Notifier<List<Playlist>> {
     ),
   );
 
+  bool isFavorite(Song song) {
+    final finder = SongFinder([song]);
+    return state.any(
+      (list) =>
+          list.isFavorites &&
+          list.songs.any((saved) => finder.findOnDevice(saved) != null),
+    );
+  }
+
+  /// Omiljene su prva playlista, koja nastaje s prvom označenom pjesmom.
+  void toggleFavorite(Song song) {
+    if (!state.any((list) => list.isFavorites)) {
+      _save([const Playlist(id: favoritesId, name: ''), ...state]);
+    }
+    final finder = SongFinder([song]);
+    final remove = isFavorite(song);
+    _update(
+      favoritesId,
+      (list) => list.copyWith(
+        songs: remove
+            ? [
+                for (final saved in list.songs)
+                  if (finder.findOnDevice(saved) == null) saved,
+              ]
+            : [...list.songs, song],
+      ),
+    );
+  }
+
+  /// Vraća playliste iz sigurnosne kopije. Playlista istog naziva se zamijeni,
+  /// a ostale ostaju.
+  void restore(List<Playlist> saved, List<Song> onDevice) {
+    final finder = SongFinder(onDevice);
+    // Brojevi iz kopije na drugom mobitelu pripadaju drugim pjesmama. Pjesma
+    // koje ondje nema dobije negativan broj, pa se prepoznaje po podacima.
+    var missing = state
+        .expand((list) => list.songs)
+        .fold(0, (lowest, song) => min(lowest, song.id));
+    Song resolve(Song song) {
+      final unknown = Song.fromMap({...song.toMap(), 'id': --missing});
+      final found = finder.findOnDevice(unknown);
+      return found?.named(song.title) ?? unknown;
+    }
+
+    final lists = [...state];
+    for (final list in saved) {
+      final songs = list.songs.map(resolve).toList();
+      final index = lists.indexWhere(
+        (old) => list.isFavorites
+            ? old.isFavorites
+            : !old.isFavorites && old.name == list.name,
+      );
+      if (index != -1) {
+        lists[index] = lists[index].copyWith(songs: songs);
+      } else if (list.isFavorites) {
+        lists.insert(0, list.copyWith(songs: songs));
+      } else {
+        final id = lists.fold(0, (highest, old) => max(highest, old.id)) + 1;
+        lists.add(Playlist(id: id, name: list.name, songs: songs));
+      }
+    }
+    _save(lists);
+  }
+
   /// [to] je položaj nakon što je pjesma izvađena s mjesta [from].
   void moveSong(int id, int from, int to) => _update(id, (list) {
     final songs = [...list.songs];

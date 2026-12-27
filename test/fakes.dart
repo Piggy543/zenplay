@@ -7,6 +7,7 @@ import 'package:shared_preferences_platform_interface/in_memory_shared_preferenc
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 import 'package:zenplay/audio/playback.dart';
 import 'package:zenplay/audio/saved_queue.dart';
+import 'package:zenplay/backup/backup_files.dart';
 import 'package:zenplay/library/song.dart';
 import 'package:zenplay/library/song_library.dart';
 import 'package:zenplay/quiet/quiet_mode.dart';
@@ -87,6 +88,30 @@ class FakePlayback implements Playback {
     isPlaying.value = true;
   }
 
+  @override
+  final ValueNotifier<List<Song>> upcoming = ValueNotifier(const []);
+
+  @override
+  Future<void> playNext(Song song) async =>
+      upcoming.value = [song, ...upcoming.value];
+
+  @override
+  void moveUpcoming(int from, int to) {
+    final songs = [...upcoming.value];
+    songs.insert(to, songs.removeAt(from));
+    upcoming.value = songs;
+  }
+
+  @override
+  void removeUpcoming(int index) =>
+      upcoming.value = [...upcoming.value]..removeAt(index);
+
+  @override
+  Future<void> skipToUpcoming(int index) async {
+    currentSong.value = upcoming.value[index];
+    upcoming.value = upcoming.value.sublist(index + 1);
+  }
+
   double volume = 1;
 
   @override
@@ -130,6 +155,19 @@ class FakePlayback implements Playback {
 
   @override
   void setStopAfterCurrent(bool value) => stopAfterCurrent.value = value;
+}
+
+class FakeBackupFiles implements BackupFiles {
+  String? content;
+
+  @override
+  Future<bool> save(String name, String content) async {
+    this.content = content;
+    return true;
+  }
+
+  @override
+  Future<String?> open() async => content;
 }
 
 class FakeQuietMode implements QuietMode {

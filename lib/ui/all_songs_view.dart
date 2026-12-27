@@ -3,9 +3,12 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../audio/playback.dart';
 import '../l10n/app_localizations.dart';
 import '../library/song.dart';
 import '../library/song_library.dart';
+import '../library/song_order.dart';
+import '../playlists/playlists.dart';
 import '../providers.dart';
 import 'add_to_playlist.dart';
 import 'message_view.dart';
@@ -13,7 +16,7 @@ import 'rename_song.dart';
 import 'searchable_songs.dart';
 import 'song_tile.dart';
 
-enum _Action { addToPlaylist, rename }
+enum _Action { playNext, favorite, addToPlaylist, rename }
 
 /// Sve pjesme s mobitela, uz traženje dopuštenja kad ga nema.
 class AllSongsView extends ConsumerWidget {
@@ -37,11 +40,19 @@ class AllSongsView extends ConsumerWidget {
             trailing: PopupMenuButton<_Action>(
               tooltip: l10n.more,
               onSelected: (action) => switch (action) {
+                _Action.playNext => _playNext(context, playback, song),
+                _Action.favorite =>
+                  ref.read(playlistsProvider.notifier).toggleFavorite(song),
                 _Action.addToPlaylist => showAddToPlaylist(context, song),
                 _Action.rename => renameSong(context, ref, song),
               },
               itemBuilder: (_) => [
                 for (final (action, icon, label) in [
+                  (_Action.playNext, Icons.queue_play_next, l10n.playNext),
+                  if (ref.read(playlistsProvider.notifier).isFavorite(song))
+                    (_Action.favorite, Icons.favorite, l10n.removeFavorite)
+                  else
+                    (_Action.favorite, Icons.favorite_border, l10n.addFavorite),
                   (
                     _Action.addToPlaylist,
                     Icons.playlist_add,
@@ -66,6 +77,17 @@ class AllSongsView extends ConsumerWidget {
       );
     },
   );
+}
+
+void _playNext(BuildContext context, Playback playback, Song song) {
+  unawaited(playback.playNext(song));
+  ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(
+        content: Text(AppLocalizations.of(context).playsNext(song.title)),
+      ),
+    );
 }
 
 class _PlayAll extends ConsumerWidget {
@@ -142,7 +164,7 @@ class SongsGate extends ConsumerWidget {
     return switch (ref.watch(songsProvider)) {
       AsyncValue(value: final songs?) when songs.isNotEmpty => builder(
         context,
-        songs,
+        sortSongs(songs, ref.watch(songOrderProvider)),
       ),
       AsyncValue(isLoading: true) => const Center(
         child: CircularProgressIndicator(),

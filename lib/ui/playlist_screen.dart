@@ -7,6 +7,7 @@ import '../playlists/playlist.dart';
 import '../playlists/playlists.dart';
 import '../providers.dart';
 import 'all_songs_view.dart';
+import 'format.dart';
 import 'message_view.dart';
 import 'mini_player.dart';
 import 'name_dialog.dart';
@@ -93,30 +94,31 @@ class PlaylistScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(playlist.name),
+        title: Text(playlistName(l10n, playlist)),
         actions: [
           IconButton(
             tooltip: l10n.chooseSongs,
             onPressed: () => _chooseSongs(context, ref),
             icon: const Icon(Icons.playlist_add),
           ),
-          PopupMenuButton<_Action>(
-            tooltip: l10n.more,
-            onSelected: (action) => switch (action) {
-              _Action.rename => _rename(context, ref, playlist),
-              _Action.delete => _delete(context, ref, playlist),
-            },
-            itemBuilder: (_) => [
-              PopupMenuItem(
-                value: _Action.rename,
-                child: Text(l10n.renamePlaylist),
-              ),
-              PopupMenuItem(
-                value: _Action.delete,
-                child: Text(l10n.deletePlaylist),
-              ),
-            ],
-          ),
+          if (!playlist.isFavorites)
+            PopupMenuButton<_Action>(
+              tooltip: l10n.more,
+              onSelected: (action) => switch (action) {
+                _Action.rename => _rename(context, ref, playlist),
+                _Action.delete => _delete(context, ref, playlist),
+              },
+              itemBuilder: (_) => [
+                PopupMenuItem(
+                  value: _Action.rename,
+                  child: Text(l10n.renamePlaylist),
+                ),
+                PopupMenuItem(
+                  value: _Action.delete,
+                  child: Text(l10n.deletePlaylist),
+                ),
+              ],
+            ),
         ],
       ),
       body: playlist.songs.isEmpty
@@ -172,7 +174,7 @@ class _Songs extends ConsumerWidget {
     void play([Song? song]) => playback.playSongs(
       playable,
       index: song == null ? null : playable.indexOf(song),
-      title: playlist.name,
+      title: playlistName(l10n, playlist),
     );
 
     return ValueListenableBuilder(

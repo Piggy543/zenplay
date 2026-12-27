@@ -149,4 +149,57 @@ void main() {
     expect(queue.current!.title, 'Nova');
     expect(queue.next(), testSongs[2]);
   });
+
+  group('što slijedi', () {
+    List<int> ids(PlayQueue queue) => [
+      for (final song in queue.upcoming) song.id,
+    ];
+    final extra = Song(id: 9, uri: Uri(), title: 'Nova');
+
+    test('sviraj sljedeće dodaje ili premješta pjesmu', () {
+      final queue = PlayQueue()
+        ..start(testSongs, 1)
+        ..playNext(extra);
+      expect(ids(queue), [9, 2]);
+      // Već odsvirana pjesma dolazi na red ponovno, a trenutna ostaje.
+      queue.playNext(testSongs[0]);
+      expect(ids(queue), [0, 9, 2]);
+      queue.playNext(testSongs[1]);
+      expect(queue.current, testSongs[1]);
+      expect(ids(queue), [0, 9, 2]);
+    });
+
+    test(
+      'nasumično: promjene ne gube pjesme i vrijede i nakon isključenja',
+      () {
+        for (final queue in queues(shuffle: true)) {
+          queue
+            ..start(testSongs)
+            ..next()
+            ..playNext(extra);
+          final current = queue.current;
+          expect(ids(queue).first, 9);
+          expect(queue.length, 4);
+          queue.moveUpcoming(0, 1);
+          expect(ids(queue).last, 9);
+          queue.playNext(extra);
+          queue.shuffle = false;
+          expect(queue.current, current);
+          expect(ids(queue).first, 9);
+        }
+      },
+    );
+
+    test('premještanje, micanje i skok', () {
+      final queue = PlayQueue()
+        ..start([...testSongs, extra], 0)
+        ..moveUpcoming(2, 0);
+      expect(ids(queue), [9, 1, 2]);
+      queue.removeUpcoming(1);
+      expect(ids(queue), [9, 2]);
+      expect(queue.skipToUpcoming(1).id, 2);
+      expect(ids(queue), isEmpty);
+      expect(queue.previous()!.id, 9);
+    });
+  });
 }
