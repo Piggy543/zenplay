@@ -28,7 +28,7 @@ class PlayButton extends StatelessWidget {
               )
             : IconButton(
                 tooltip: tooltip,
-                color: Theme.of(context).colorScheme.primary,
+                color: Theme.of(context).colorScheme.tertiary,
                 onPressed: onPressed,
                 icon: icon,
               );

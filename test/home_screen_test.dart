@@ -574,6 +574,13 @@ void main() {
     await tester.tap(find.text('Druga'));
     await tester.pumpAndSettle();
     playback.queue = [];
+    // Roza označava ono što upravo svira.
+    final row = tester.widget<ListTile>(
+      find.widgetWithText(ListTile, 'Druga').first,
+    );
+    final colors = Theme.of(tester.element(find.byType(ListTile).first));
+    expect(row.selected, isTrue);
+    expect(row.selectedColor, colors.colorScheme.tertiary);
     await tester.tap(find.text('Druga').first);
     await tester.pumpAndSettle();
     expect(find.byTooltip('Prethodna pjesma'), findsOneWidget);

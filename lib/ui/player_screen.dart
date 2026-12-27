@@ -265,7 +265,7 @@ class _FavoriteButton extends ConsumerWidget {
   }
 }
 
-/// Način sviranja kao ikona; uključen je na ljubičastoj podlozi.
+/// Način sviranja kao ikona; uključen je roza.
 class _ModeButton extends StatelessWidget {
   const _ModeButton({
     required this.icon,
@@ -287,7 +287,7 @@ class _ModeButton extends StatelessWidget {
       return button(
         tooltip: label,
         isSelected: selected,
-        color: selected ? Theme.of(context).colorScheme.primary : null,
+        color: selected ? Theme.of(context).colorScheme.tertiary : null,
         onPressed: () => onChanged(!selected),
         icon: Icon(icon),
       );
@@ -326,7 +326,7 @@ class _Option extends StatelessWidget {
           child: Row(
             spacing: 12,
             children: [
-              Icon(icon, color: colors.primary),
+              Icon(icon, color: active ? colors.tertiary : colors.primary),
               Expanded(
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,

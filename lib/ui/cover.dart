@@ -7,12 +7,12 @@ import '../library/song.dart';
 import '../providers.dart';
 
 /// Prijelazi za pjesme bez slike i za playliste, dovoljno tamni za bijeli znak.
-const _gradients = [
-  [Color(0xFF7C5CE0), Color(0xFF3B2F7A)],
-  [Color(0xFFD0548F), Color(0xFF6B3F9E)],
-  [Color(0xFF6E7FB0), Color(0xFF2E3A66)],
-  [Color(0xFF9A7BE8), Color(0xFFB8558F)],
-  [Color(0xFF5B6B9A), Color(0xFF4A4478)],
+List<List<Color>> _gradients(Color pink) => [
+  const [Color(0xFF7C5CE0), Color(0xFF3B2F7A)],
+  [pink, const Color(0xFF6B3F9E)],
+  const [Color(0xFF6E7FB0), Color(0xFF2E3A66)],
+  [const Color(0xFF7C5CE0), pink],
+  const [Color(0xFF5B6B9A), Color(0xFF4A4478)],
 ];
 
 /// Slika albuma. Manja je za popise i ostaje u memoriji, da listanje ne treperi.
@@ -71,7 +71,8 @@ class IconCover extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = _gradients[colorId % _gradients.length];
+    final gradients = _gradients(Theme.of(context).colorScheme.tertiary);
+    final colors = gradients[colorId % gradients.length];
     final radius = BorderRadius.circular(size * (size > 100 ? 0.09 : 0.25));
     return Container(
       width: size,

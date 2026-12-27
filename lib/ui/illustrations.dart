@@ -54,8 +54,8 @@ class _Palette {
   static const _light = _Palette(
     sky: [Color(0xFFD9CEFA), Color(0xFFF9E1EE)],
     star: Color(0xFFFFFFFF),
-    moon: [Color(0xFFE0689F), Color(0xFF7C5CE0)],
-    heart: [Color(0xFFE0689F), Color(0xFF9A4FB8)],
+    moon: [Color(0xFFC2347F), Color(0xFF7C5CE0)],
+    heart: [Color(0xFFC2347F), Color(0xFF9A4FB8)],
     waves: [Color(0xFFB9A6F2), Color(0xFF9179E2), Color(0xFF6F58C9)],
     glint: Color(0xFFFFFFFF),
     lens: [Color(0xFFF3EEFF), Color(0xFFFBE6F1)],
@@ -66,7 +66,7 @@ class _Palette {
   static const _dark = _Palette(
     sky: [Color(0xFF4A3F86), Color(0xFF232A4C)],
     star: Color(0xFFF1E9FF),
-    moon: [Color(0xFFF9A8D4), Color(0xFFA78BFA)],
+    moon: [Color(0xFFF472B6), Color(0xFFA78BFA)],
     heart: [Color(0xFFF472B6), Color(0xFFA35BD0)],
     waves: [Color(0xFF5A4FA3), Color(0xFF40397C), Color(0xFF2C2C5C)],
     glint: Color(0xFFC9B8FF),
@@ -365,7 +365,7 @@ class _RoundPainter extends _Painter {
     final white = Paint()..color = Colors.white.withValues(alpha: 0.92);
     for (final (degrees, colors, path, x) in [
       (-27.0, const [Color(0xFF6E7FB0), Color(0xFF2E3A66)], _note, 100.0),
-      (27.0, const [Color(0xFFD0548F), Color(0xFF6B3F9E)], _heart, 140.0),
+      (27.0, [palette.heart.first, const Color(0xFF6B3F9E)], _heart, 140.0),
     ]) {
       const card = Rect.fromLTWH(82, 62, 76, 76);
       canvas
