@@ -7,6 +7,7 @@ import java.lang.ref.WeakReference
 
 class MainActivity : AudioServiceActivity() {
     private var songLibrary: SongLibraryChannel? = null
+    private var backup: BackupChannel? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -16,6 +17,7 @@ class MainActivity : AudioServiceActivity() {
             QuietModeChannel(applicationContext, flutterEngine)
         }
         songLibrary = SongLibraryChannel(this, flutterEngine.dartExecutor.binaryMessenger)
+        backup = BackupChannel(this, flutterEngine.dartExecutor.binaryMessenger)
     }
 
     override fun onRequestPermissionsResult(
@@ -31,6 +33,7 @@ class MainActivity : AudioServiceActivity() {
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
         songLibrary?.onActivityResult(requestCode, resultCode)
+        backup?.onActivityResult(requestCode, resultCode, data)
     }
 
     private companion object {

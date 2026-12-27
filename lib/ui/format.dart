@@ -1,4 +1,5 @@
 import '../l10n/app_localizations.dart';
+import '../playlists/playlist.dart';
 
 String formatDuration(Duration duration) {
   String two(int value) => value.toString().padLeft(2, '0');
@@ -14,3 +15,6 @@ String formatTotal(AppLocalizations l10n, Duration total) {
       ? l10n.totalMinutes(minutes)
       : l10n.totalHours(minutes ~/ 60, minutes % 60);
 }
+
+String playlistName(AppLocalizations l10n, Playlist playlist) =>
+    playlist.isFavorites ? l10n.favorites : playlist.name;

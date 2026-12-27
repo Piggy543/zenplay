@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/app_localizations.dart';
+import '../library/song_order.dart';
 import '../providers.dart';
 import 'all_songs_view.dart';
 import 'mini_player.dart';
@@ -49,12 +50,30 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               onPressed: () => createPlaylist(context, ref),
               icon: const Icon(Icons.add),
             )
-          else
+          else ...[
+            PopupMenuButton<SongOrder>(
+              tooltip: l10n.songOrder,
+              icon: const Icon(Icons.sort),
+              onSelected: ref.read(songOrderProvider.notifier).choose,
+              itemBuilder: (_) => [
+                for (final (order, label) in [
+                  (SongOrder.title, l10n.orderTitle),
+                  (SongOrder.artist, l10n.orderArtist),
+                  (SongOrder.newest, l10n.orderNewest),
+                ])
+                  CheckedPopupMenuItem(
+                    value: order,
+                    checked: order == ref.read(songOrderProvider),
+                    child: Text(label),
+                  ),
+              ],
+            ),
             IconButton(
               tooltip: l10n.refresh,
               onPressed: () => ref.invalidate(songsProvider),
               icon: const Icon(Icons.refresh),
             ),
+          ],
           IconButton(
             tooltip: l10n.settings,
             onPressed: () => Navigator.of(context).push(

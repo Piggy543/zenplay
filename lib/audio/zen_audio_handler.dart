@@ -87,7 +87,40 @@ class ZenAudioHandler extends BaseAudioHandler implements Playback {
   @override
   void replaceSong(Song renamed) {
     _queue.replace(renamed);
+    _refreshUpcoming();
     if (currentSong.value?.id == renamed.id) _show(renamed);
+  }
+
+  @override
+  final ValueNotifier<List<Song>> upcoming = ValueNotifier(const []);
+
+  void _refreshUpcoming() => upcoming.value = _queue.upcoming;
+
+  @override
+  Future<void> playNext(Song song) async {
+    if (_queue.current == null) return playSongs([song]);
+    final finished = _queue.finished;
+    _queue.playNext(song);
+    _refreshUpcoming();
+    // Sve je odsvirano, pa pjesma čeka na sljedeći "sviraj".
+    if (finished && _queue.current!.id != song.id) await skipToNext();
+  }
+
+  @override
+  void moveUpcoming(int from, int to) {
+    _queue.moveUpcoming(from, to);
+    _refreshUpcoming();
+  }
+
+  @override
+  void removeUpcoming(int index) {
+    _queue.removeUpcoming(index);
+    _refreshUpcoming();
+  }
+
+  @override
+  Future<void> skipToUpcoming(int index) async {
+    if (await _load(_queue.skipToUpcoming(index))) await play();
   }
 
   @override
@@ -134,6 +167,7 @@ class ZenAudioHandler extends BaseAudioHandler implements Playback {
   @override
   void setShuffle(bool value) {
     _queue.shuffle = value;
+    _refreshUpcoming();
     shuffle.value = value;
   }
 
@@ -202,6 +236,7 @@ class ZenAudioHandler extends BaseAudioHandler implements Playback {
   }
 
   void _show(Song song) {
+    _refreshUpcoming();
     currentSong.value = song;
     mediaItem.add(
       MediaItem(

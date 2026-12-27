@@ -36,6 +36,7 @@ Future<void> _play(
   Playlist playlist,
 ) async {
   final playback = ref.read(playbackProvider);
+  final title = playlistName(AppLocalizations.of(context), playlist);
   var songs = const <Song>[];
   final permission = await ref.read(permissionProvider.future);
   if (!context.mounted) return;
@@ -48,7 +49,7 @@ Future<void> _play(
     }
   }
   if (songs.isNotEmpty) {
-    await playback.playSongs(songs, title: playlist.name);
+    await playback.playSongs(songs, title: title);
   } else if (context.mounted) {
     await openPlaylist(context, playlist.id);
   }
@@ -60,7 +61,10 @@ class PlaylistsView extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final playlists = ref.watch(playlistsProvider);
+    final playlists = [
+      for (final playlist in ref.watch(playlistsProvider))
+        if (!playlist.isFavorites || playlist.songs.isNotEmpty) playlist,
+    ];
     if (playlists.isEmpty) {
       return MessageView(
         icon: Icons.queue_music,
@@ -85,9 +89,11 @@ class PlaylistsView extends ConsumerWidget {
               horizontal: 12,
               vertical: 6,
             ),
-            leading: IconCover(playlist.id, size: 56, icon: Icons.queue_music),
+            leading: playlist.isFavorites
+                ? const IconCover(1, size: 56, icon: Icons.favorite)
+                : IconCover(playlist.id, size: 56, icon: Icons.queue_music),
             title: Text(
-              playlist.name,
+              playlistName(l10n, playlist),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),

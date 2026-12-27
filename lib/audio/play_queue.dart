@@ -41,6 +41,61 @@ class PlayQueue {
     for (final song in _songs) song.id == renamed.id ? renamed : song,
   ]);
 
+  /// Pjesme nakon trenutne, redom kojim će svirati.
+  List<Song> get upcoming =>
+      _songs.isEmpty ? const [] : _inPlayOrder.sublist(_position + 1);
+
+  List<Song> get _inPlayOrder => [for (final index in _order) _songs[index]];
+
+  /// Stavlja pjesmu odmah iza trenutne. Ako je već u redu, premješta je.
+  void playNext(Song song) {
+    if (current == null || current!.id == song.id) return;
+    final playing = current!;
+    final before = _inPlayOrder.take(_position);
+    _position -= before.where((other) => other.id == song.id).length;
+    final order = _inPlayOrder..removeWhere((other) => other.id == song.id);
+    final songs = [..._songs]..removeWhere((other) => other.id == song.id);
+    _rearrange(
+      songs..insert(songs.indexOf(playing) + 1, song),
+      order..insert(_position + 1, song),
+    );
+  }
+
+  /// Položaji se broje od prve sljedeće pjesme.
+  void moveUpcoming(int from, int to) {
+    final order = _inPlayOrder;
+    order.insert(_position + 1 + to, order.removeAt(_position + 1 + from));
+    _rearrange(_songs, order);
+  }
+
+  void removeUpcoming(int index) {
+    final at = _position + 1 + index;
+    _rearrange([..._songs]..removeAt(_order[at]), _inPlayOrder..removeAt(at));
+  }
+
+  Song skipToUpcoming(int index) {
+    RangeError.checkValidIndex(_position + 1 + index, _order);
+    _position += 1 + index;
+    _finished = false;
+    return current!;
+  }
+
+  /// Redom se svira onako kako je složeno, a nasumično ostaje i popis za
+  /// slučaj da se nasumično sviranje isključi.
+  void _rearrange(List<Song> songs, List<Song> order) {
+    if (!_shuffle) {
+      _songs = List.unmodifiable(order);
+      _order = [for (var i = 0; i < order.length; i++) i];
+      return;
+    }
+    final places = <Song, List<int>>{};
+    for (final (index, song) in songs.indexed) {
+      places.putIfAbsent(song, () => []).add(index);
+    }
+    _songs = List.unmodifiable(songs);
+    _order = [for (final song in order) places[song]!.removeAt(0)];
+  }
+
   SavedQueue? save({String? title}) => _songs.isEmpty
       ? null
       : SavedQueue(

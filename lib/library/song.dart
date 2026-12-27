@@ -7,6 +7,7 @@ class Song {
     this.artist,
     this.album,
     this.duration = Duration.zero,
+    this.addedAt = 0,
   }) : fileTitle = fileTitle ?? title;
 
   factory Song.fromMap(Map<Object?, Object?> map) => Song(
@@ -17,6 +18,7 @@ class Song {
     artist: map['artist'] as String?,
     album: map['album'] as String?,
     duration: Duration(milliseconds: map['durationMs'] as int? ?? 0),
+    addedAt: map['addedAt'] as int? ?? 0,
   );
 
   Map<String, Object?> toMap() => {
@@ -37,6 +39,7 @@ class Song {
     artist: artist,
     album: album,
     duration: duration,
+    addedAt: addedAt,
   );
 
   final int id;
@@ -50,4 +53,7 @@ class Song {
   final String? artist;
   final String? album;
   final Duration duration;
+
+  /// Kad je datoteka stigla na mobitel, u sekundama od 1970.
+  final int addedAt;
 }

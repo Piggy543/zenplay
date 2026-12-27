@@ -5,9 +5,11 @@ import 'package:material_ui/material_ui.dart';
 import '../audio/playback.dart';
 import '../l10n/app_localizations.dart';
 import '../library/song.dart';
+import '../playlists/playlists.dart';
 import '../providers.dart';
 import 'cover.dart';
 import 'play_button.dart';
+import 'queue_screen.dart';
 import 'sliding_text.dart';
 import 'song_progress.dart';
 import 'timer_screen.dart';
@@ -37,6 +39,16 @@ class PlayerScreen extends ConsumerWidget {
         appBar: AppBar(
           backgroundColor: Colors.transparent,
           centerTitle: true,
+          actions: [
+            const _FavoriteButton(),
+            IconButton(
+              tooltip: l10n.queue,
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => const QueueScreen()),
+              ),
+              icon: const Icon(Icons.queue_music),
+            ),
+          ],
           title: ValueListenableBuilder(
             valueListenable: playback.playingFrom,
             builder: (context, title, _) => Text(
@@ -189,6 +201,30 @@ class _Player extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _FavoriteButton extends ConsumerWidget {
+  const _FavoriteButton();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    ref.watch(playlistsProvider);
+    final playlists = ref.read(playlistsProvider.notifier);
+    return ValueListenableBuilder(
+      valueListenable: ref.watch(playbackProvider).currentSong,
+      builder: (context, song, _) {
+        if (song == null) return const SizedBox.shrink();
+        final favorite = playlists.isFavorite(song);
+        return IconButton(
+          tooltip: favorite ? l10n.removeFavorite : l10n.addFavorite,
+          color: favorite ? Theme.of(context).colorScheme.tertiary : null,
+          onPressed: () => playlists.toggleFavorite(song),
+          icon: Icon(favorite ? Icons.favorite : Icons.favorite_border),
+        );
+      },
     );
   }
 }

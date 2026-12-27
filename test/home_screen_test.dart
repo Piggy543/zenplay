@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zenplay/app.dart';
+import 'package:zenplay/backup/backup_files.dart';
 import 'package:zenplay/library/song.dart';
 import 'package:zenplay/library/song_library.dart';
 import 'package:zenplay/playlists/playlists.dart';
@@ -17,6 +18,7 @@ void main() {
   late FakeSongLibrary library;
   late FakePlayback playback;
   late FakeQuietMode quietMode;
+  late FakeBackupFiles files;
   final dialogField = find.descendant(
     of: find.byType(AlertDialog),
     matching: find.byType(TextField),
@@ -26,6 +28,7 @@ void main() {
     library = FakeSongLibrary();
     playback = FakePlayback();
     quietMode = FakeQuietMode();
+    files = FakeBackupFiles();
   });
 
   Future<void> open(WidgetTester tester) async {
@@ -43,6 +46,7 @@ void main() {
           songLibraryProvider.overrideWithValue(library),
           playbackProvider.overrideWithValue(playback),
           quietProvider.overrideWithValue(quiet),
+          backupFilesProvider.overrideWithValue(files),
           preferencesProvider.overrideWithValue(preferences),
           sleepTimerProvider.overrideWithValue(SleepTimer(playback)),
         ],
@@ -379,5 +383,90 @@ void main() {
       tester.getCenter(find.text('Druga')).dy,
       lessThan(tester.getCenter(find.text('Treća')).dy),
     );
+  });
+
+  testWidgets('omiljene, sigurnosna kopija i vraćanje', (tester) async {
+    await openSongs(tester);
+    await tester.tap(find.byTooltip('Više mogućnosti').at(1));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Dodaj u omiljene'));
+    await tester.pumpAndSettle();
+
+    Future<void> settings(String action) async {
+      await tester.tap(find.byTooltip('Postavke'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(action));
+      await tester.pumpAndSettle();
+    }
+
+    await settings('Spremi playliste u datoteku');
+    expect(find.text('Kopija je spremljena'), findsOneWidget);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+
+    // Pjesma se makne iz omiljenih u playeru, a kopija je vrati.
+    await tester.tap(find.text('Druga'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Druga').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Makni iz omiljenih'));
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Dodaj u omiljene'), findsOneWidget);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Playliste'));
+    await tester.pumpAndSettle();
+    expect(find.text('Još nema playlista'), findsOneWidget);
+
+    await settings('Vrati playliste iz datoteke');
+    await tester.tap(find.text('Vrati'));
+    await tester.pumpAndSettle();
+    expect(find.text('Playliste su vraćene'), findsOneWidget);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(find.text('Omiljene'), findsOneWidget);
+
+    files.content = '{}';
+    await settings('Vrati playliste iz datoteke');
+    expect(find.text('Ova datoteka nije kopija iz ZenPlaya'), findsOneWidget);
+  });
+
+  testWidgets('sviraj sljedeće i popis onoga što slijedi', (tester) async {
+    await openSongs(tester);
+    await tester.tap(find.text('Prva'));
+    await tester.pumpAndSettle();
+    for (final row in [2, 1]) {
+      await tester.tap(find.byTooltip('Više mogućnosti').at(row));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Sviraj sljedeće'));
+      await tester.pumpAndSettle();
+    }
+    await tester.tap(find.text('Prva').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Što slijedi'));
+    await tester.pumpAndSettle();
+    expect(playback.upcoming.value, [testSongs[1], testSongs[2]]);
+
+    await tester.tap(find.byTooltip('Makni iz reda').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Druga'), findsNothing);
+    await tester.tap(find.text('Treća'));
+    await tester.pumpAndSettle();
+    expect(playback.currentSong.value, testSongs[2]);
+    expect(find.text('Nakon ove pjesme nema drugih'), findsOneWidget);
+  });
+
+  testWidgets('odabrani redoslijed vrijedi i za sviranje', (tester) async {
+    library.found = [
+      for (final song in testSongs)
+        Song(id: song.id, uri: song.uri, title: song.title, addedAt: song.id),
+    ];
+    await openSongs(tester);
+    await tester.tap(find.byTooltip('Redoslijed'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Najnovije prvo'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sviraj sve'));
+    expect(playback.queue.map((song) => song.id), [2, 1, 0]);
   });
 }

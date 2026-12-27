@@ -121,6 +121,7 @@ class SongLibraryChannel(
                 MediaStore.Audio.Media.ARTIST,
                 MediaStore.Audio.Media.ALBUM,
                 MediaStore.Audio.Media.DURATION,
+                MediaStore.Audio.Media.DATE_ADDED,
             )
         val songs = mutableListOf<Map<String, Any?>>()
         context.contentResolver
@@ -142,6 +143,7 @@ class SongLibraryChannel(
                                 cursor.getString(2)?.takeUnless { it == MediaStore.UNKNOWN_STRING },
                             "album" to cursor.getString(3),
                             "durationMs" to cursor.getLong(4),
+                            "addedAt" to cursor.getLong(5),
                         )
                 }
             } ?: error("MediaStore nije dostupan")

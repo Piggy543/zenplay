@@ -61,15 +61,16 @@ class _PlaylistSheet extends ConsumerWidget {
               },
             ),
             for (final playlist in ref.watch(playlistsProvider))
-              ListTile(
-                leading: const Icon(Icons.queue_music),
-                title: Text(playlist.name),
-                subtitle: Text(l10n.songCount(playlist.songs.length)),
-                onTap: () {
-                  playlists.addSong(playlist.id, song);
-                  Navigator.pop(context, playlist.name);
-                },
-              ),
+              if (!playlist.isFavorites)
+                ListTile(
+                  leading: const Icon(Icons.queue_music),
+                  title: Text(playlist.name),
+                  subtitle: Text(l10n.songCount(playlist.songs.length)),
+                  onTap: () {
+                    playlists.addSong(playlist.id, song);
+                    Navigator.pop(context, playlist.name);
+                  },
+                ),
           ],
         ),
       ),
