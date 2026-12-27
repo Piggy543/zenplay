@@ -10,6 +10,7 @@ import '../library/song_order.dart';
 import '../providers.dart';
 import 'illustrations.dart';
 import 'message_view.dart';
+import 'player_screen.dart';
 import 'searchable_songs.dart';
 import 'song_menu.dart';
 import 'song_tile.dart';
@@ -31,7 +32,10 @@ class AllSongsView extends ConsumerWidget {
             song: song,
             playing: song.id == current?.id,
             // Nakon pronađene pjesme sviranje se nastavlja cijelim popisom.
-            onTap: () => playback.playSongs(songs, index: songs.indexOf(song)),
+            onTap: () =>
+                song.id == current?.id && playback.playingFrom.value == null
+                ? openPlayer(context)
+                : playback.playSongs(songs, index: songs.indexOf(song)),
             trailing: SongMenu(song),
           ),
         ),
@@ -62,20 +66,31 @@ class _PlayAll extends ConsumerWidget {
             child: FilledButton.icon(
               onPressed: () => play(shuffle: false),
               icon: const Icon(Icons.play_arrow),
-              label: Text(l10n.playAll),
+              label: _ButtonLabel(l10n.playAll),
             ),
           ),
           Expanded(
             child: FilledButton.tonalIcon(
               onPressed: () => play(shuffle: true),
               icon: const Icon(Icons.shuffle),
-              label: Text(l10n.shuffled),
+              label: _ButtonLabel(l10n.shuffled),
             ),
           ),
         ],
       ),
     );
   }
+}
+
+/// Uz velika slova se smanji, umjesto da se riječ prelomi.
+class _ButtonLabel extends StatelessWidget {
+  const _ButtonLabel(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) =>
+      FittedBox(fit: BoxFit.scaleDown, child: Text(text));
 }
 
 /// Prikazuje sadržaj tek kad su pjesme učitane, a inače što treba napraviti.

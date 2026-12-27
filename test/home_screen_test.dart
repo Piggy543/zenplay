@@ -8,6 +8,7 @@ import 'package:zenplay/app.dart';
 import 'package:zenplay/backup/backup_files.dart';
 import 'package:zenplay/library/song.dart';
 import 'package:zenplay/library/song_library.dart';
+import 'package:zenplay/playlists/playlist.dart';
 import 'package:zenplay/playlists/playlists.dart';
 import 'package:zenplay/providers.dart';
 import 'package:zenplay/quiet/quiet_while_playing.dart';
@@ -544,6 +545,113 @@ void main() {
     await tester.enterText(find.byType(TextField), 'xyz');
     await tester.pumpAndSettle();
     expect(find.text('Nema takve pjesme'), findsOneWidget);
+  });
+
+  testWidgets('pretraga ostaje, a nova pjesma dođe sama', (tester) async {
+    await openSongs(tester);
+    await tester.enterText(find.byType(TextField), 'a');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Playliste'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sve pjesme'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(TextField, 'a'), findsOneWidget);
+
+    library.found = [
+      ...testSongs,
+      Song(id: 7, uri: Uri(), title: 'Nova pjesma'),
+    ];
+    tester.binding
+      ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+      ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(find.text('Nova pjesma'), findsOneWidget);
+    expect(find.widgetWithText(TextField, 'a'), findsOneWidget);
+  });
+
+  testWidgets('dodir na pjesmu koja svira otvara player', (tester) async {
+    await openSongs(tester);
+    await tester.tap(find.text('Druga'));
+    await tester.pumpAndSettle();
+    playback.queue = [];
+    await tester.tap(find.text('Druga').first);
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Prethodna pjesma'), findsOneWidget);
+    expect(playback.queue, isEmpty, reason: 'ne kreće ispočetka');
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+
+    // Ista pjesma na playlisti pokreće playlistu.
+    ProviderScope.containerOf(tester.element(find.byType(MaterialApp)))
+        .read(playlistsProvider.notifier)
+        .create('Vožnja', songs: testSongs.sublist(1));
+    await tester.tap(find.text('Playliste'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Vožnja'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Druga').first);
+    await tester.pumpAndSettle();
+    expect(playback.queue, testSongs.sublist(1));
+
+    await tester.tap(find.byTooltip('Timer'));
+    await tester.pumpAndSettle();
+    expect(find.text('Pokreni timer'), findsOneWidget);
+  });
+
+  testWidgets('izlaz iz odabira pjesama pita za spremanje', (tester) async {
+    await open(tester);
+    Future<void> pickAndLeave(String song) async {
+      await tester.tap(find.byTooltip('Odaberi pjesme'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(song));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      expect(find.text('Spremiti odabir pjesama?'), findsOneWidget);
+    }
+
+    await tester.tap(find.text('Omiljene'));
+    await tester.pumpAndSettle();
+    await pickAndLeave('Druga');
+    await tester.tap(find.text('Odbaci'));
+    await tester.pumpAndSettle();
+    expect(find.text('Još nema omiljenih pjesama'), findsOneWidget);
+
+    await pickAndLeave('Druga');
+    await tester.tap(find.text('Spremi').last);
+    await tester.pumpAndSettle();
+    expect(find.text('1 pjesma'), findsOneWidget);
+
+    // Bez promjena se izlazi odmah.
+    await tester.tap(find.byTooltip('Odaberi pjesme'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(find.text('1 pjesma'), findsOneWidget);
+  });
+
+  testWidgets('promjena omiljenih se može poništiti', (tester) async {
+    await openSongs(tester);
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(MaterialApp)),
+    );
+    container.read(playlistsProvider.notifier).setSongs(favoritesId, testSongs);
+    Future<void> choose(String action) async {
+      await tester.tap(find.byTooltip('Više mogućnosti').first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(action));
+      await tester.pumpAndSettle();
+    }
+
+    List<Song> favorites() => container.read(playlistsProvider).single.songs;
+    // Prva po abecedi je i prva u popisu.
+    final first = testSongs.first;
+    await choose('Makni iz omiljenih');
+    expect(find.text('Maknuto iz omiljenih'), findsOneWidget);
+    expect(favorites(), isNot(contains(first)));
+    await tester.tap(find.text('Poništi'));
+    await tester.pumpAndSettle();
+    expect(favorites(), testSongs);
   });
 
   testWidgets('sviraj sljedeće i popis onoga što slijedi', (tester) async {

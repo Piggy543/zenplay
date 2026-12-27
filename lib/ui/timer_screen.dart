@@ -9,6 +9,10 @@ import '../timer/minutes.dart';
 import 'format.dart';
 import 'illustrations.dart';
 
+Future<void> openTimer(BuildContext context) =>
+    Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => const TimerScreen()));
+
 class TimerScreen extends ConsumerStatefulWidget {
   const TimerScreen({super.key});
 
@@ -56,11 +60,13 @@ class _TimerScreenState extends ConsumerState<TimerScreen> {
             ),
             Text(l10n.timerQuick, style: label),
             const SizedBox(height: 8),
-            GridView.count(
-              crossAxisCount: 3,
-              childAspectRatio: 2.4,
-              mainAxisSpacing: 8,
-              crossAxisSpacing: 8,
+            GridView(
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 3,
+                mainAxisExtent: 52,
+                mainAxisSpacing: 8,
+                crossAxisSpacing: 8,
+              ),
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               children: [

@@ -13,6 +13,7 @@ import 'message_view.dart';
 import 'mini_player.dart';
 import 'name_dialog.dart';
 import 'song_picker_screen.dart';
+import 'player_screen.dart';
 import 'song_menu.dart';
 import 'song_tile.dart';
 
@@ -211,7 +212,14 @@ class _Songs extends ConsumerWidget {
             song: shown,
             missing: song == null,
             playing: song != null && song.id == current?.id,
-            onTap: song == null ? null : () => play(song),
+            onTap: song == null
+                ? null
+                : () =>
+                      song.id == current?.id &&
+                          playback.playingFrom.value ==
+                              playlistName(l10n, playlist)
+                      ? openPlayer(context)
+                      : play(song),
             leading: ReorderableDragStartListener(
               index: index,
               child: const SizedBox(

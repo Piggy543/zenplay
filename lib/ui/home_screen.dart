@@ -26,7 +26,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   void initState() {
     super.initState();
     _lifecycle = AppLifecycleListener(
-      onResume: () => ref.read(permissionProvider.notifier).recheck(),
+      onResume: () {
+        ref.read(permissionProvider.notifier).recheck();
+        // U međuvremenu je mogla stići nova pjesma.
+        ref.invalidate(songsProvider);
+      },
     );
   }
 
@@ -83,14 +87,21 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ),
         ],
       ),
-      body: onPlaylists ? const PlaylistsView() : const AllSongsView(),
+      // Pretraga i mjesto u popisu ostaju i nakon promjene kartice.
+      body: IndexedStack(
+        index: _tab,
+        children: const [PlaylistsView(), AllSongsView()],
+      ),
       bottomNavigationBar: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           const MiniPlayer(),
           NavigationBar(
             selectedIndex: _tab,
-            onDestinationSelected: (tab) => setState(() => _tab = tab),
+            onDestinationSelected: (tab) {
+              FocusScope.of(context).unfocus();
+              setState(() => _tab = tab);
+            },
             destinations: [
               NavigationDestination(
                 icon: const Icon(Icons.queue_music),

@@ -8,8 +8,6 @@ import io.flutter.plugin.common.MethodChannel
 
 /** Trajno briše datoteku pjesme. Android to traži potvrditi i sam je obriše. */
 class SongDeleter(private val activity: Activity) {
-    private var waiting: MethodChannel.Result? = null
-
     /** Javlja `true` kad je datoteka obrisana, a `false` ako korisnik odbije. */
     fun delete(id: Long, result: MethodChannel.Result) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
@@ -39,5 +37,8 @@ class SongDeleter(private val activity: Activity) {
 
     private companion object {
         const val REQUEST_CODE = 7305
+
+        /** Zajedničko, jer Android može ponovno izraditi ekran dok čeka potvrdu. */
+        var waiting: MethodChannel.Result? = null
     }
 }

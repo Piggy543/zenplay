@@ -14,7 +14,16 @@ adb logcat -c
   grep -m1 'ZENPLAY_UGASI_EKRAN' < <(adb logcat) > /dev/null
   adb shell input keyevent 223
 ) &
-timeout 900 flutter test integration_test/playback_test.dart
+sounds_right() {
+  timeout 900 flutter test integration_test/playback_test.dart | tee "$out/sviranje.txt"
+}
+# Alat se ponekad ne uspije spojiti na emulator, pa nijedan test ni ne počne.
+# Samo se tada pokušava još jednom; pravi pad testa ostaje pad.
+sounds_right || {
+  grep -q 'Failed to start Dart Development Service' "$out/sviranje.txt"
+  echo 'Alat se nije spojio na emulator, pokušavam još jednom'
+  sounds_right
+}
 
 # Release verzija: prave datoteke iz mape Music i slike u obje teme.
 adb shell input keyevent 224
