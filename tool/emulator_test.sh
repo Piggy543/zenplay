@@ -55,7 +55,7 @@ screen_texts() { # Slike iz CI-ja se ne vide u zapisu, pa se ispisuje tekst.
   adb shell uiautomator dump /sdcard/ekran.xml > /dev/null || true
   adb exec-out cat /sdcard/ekran.xml | grep -oE '(text|content-desc)="[^"]+"' || true
 }
-tap() { # <tekst ili opis elementa>
+tap() { # <tekst ili opis elementa> [koji po redu; -1 je zadnji]
   adb shell uiautomator dump /sdcard/ekran.xml > /dev/null
   local point
   point=$(adb exec-out cat /sdcard/ekran.xml | python3 -c '
@@ -67,9 +67,9 @@ nodes = [(n.get("content-desc", "") + n.get("text", ""), n.get("bounds"))
 found = ([b for text, b in nodes if text.lower() == sys.argv[1].lower()]
          or [b for text, b in nodes if sys.argv[1] in text])
 if found:
-    x1, y1, x2, y2 = map(int, re.findall(r"\d+", found[0]))
+    x1, y1, x2, y2 = map(int, re.findall(r"\d+", found[int(sys.argv[2])]))
     print((x1 + x2) // 2, (y1 + y2) // 2)
-' "$1")
+' "$1" "${2:-0}")
   [ -n "$point" ] || { echo "Nema na ekranu: $1"; screen_texts; return 1; }
   # shellcheck disable=SC2086
   adb shell input tap $point
@@ -157,6 +157,26 @@ sleep 3
 shot 8-preimenovano
 adb shell ls /sdcard/Music
 adb shell ls /sdcard/Music | tr -d '\r' | grep -qx 'Jutarnja kava Nova.wav'
+# Zadnja u popisu se briše. Prvo pita aplikacija, a zatim Android.
+adb shell ls /sdcard/Music/zora.mp3
+tap 'Više mogućnosti' -1
+tap 'Obriši s mobitela'
+shot 14-potvrda-brisanja
+tap Obriši
+sleep 2
+shot 15-androidova-potvrda
+tap Allow
+sleep 3
+shot 16-obrisano
+if adb shell ls /sdcard/Music | grep -q zora; then
+  echo 'Neuspjeh: datoteka nije obrisana'
+  exit 1
+fi
+if screen_texts | grep 'Zora sa slikom'; then
+  echo 'Neuspjeh: obrisana pjesma je još u popisu'
+  exit 1
+fi
+echo 'U redu: datoteka je obrisana s mobitela'
 tap 'Jutarnja kava Nova'
 sleep 6
 shot 3-sviranje-tamna

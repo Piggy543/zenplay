@@ -144,6 +144,24 @@ class Playlists extends Notifier<List<Playlist>> {
     ]);
   }
 
+  /// Datoteka je obrisana. Pjesma ostaje samo ako je među [others], ostalima na
+  /// mobitelu, njezina kopija.
+  void songDeleted(Song song, List<Song> others) {
+    final deleted = SongFinder([song]);
+    final remaining = SongFinder(others);
+    _save([
+      for (final list in state)
+        list.copyWith(
+          songs: [
+            for (final saved in list.songs)
+              if (deleted.findOnDevice(saved) == null ||
+                  remaining.findOnDevice(saved) != null)
+                saved,
+          ],
+        ),
+    ]);
+  }
+
   void _update(int id, Playlist Function(Playlist) change) => _save([
     for (final list in id == favoritesId ? withFavorites(state) : state)
       list.id == id ? change(list) : list,

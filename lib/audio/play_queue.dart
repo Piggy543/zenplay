@@ -73,6 +73,25 @@ class PlayQueue {
     _rearrange([..._songs]..removeAt(_order[at]), _inPlayOrder..removeAt(at));
   }
 
+  /// Miče pjesmu iz cijelog reda. Umjesto trenutne dolazi sljedeća.
+  /// Vraća `false` ako nakon trenutne nema druge, pa glazba treba stati.
+  bool remove(int songId) {
+    if (_songs.isEmpty) return false;
+    final removesCurrent = current!.id == songId;
+    final order = _inPlayOrder;
+    _position -= order.take(_position).where((s) => s.id == songId).length;
+    order.removeWhere((song) => song.id == songId);
+    _rearrange([
+      for (final song in _songs)
+        if (song.id != songId) song,
+    ], order);
+    if (!removesCurrent) return true;
+    _finished = false;
+    if (_position < order.length) return true;
+    _position = max(0, order.length - 1);
+    return repeat && restart() != null;
+  }
+
   Song skipToUpcoming(int index) {
     RangeError.checkValidIndex(_position + 1 + index, _order);
     _position += 1 + index;

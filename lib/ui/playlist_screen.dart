@@ -13,6 +13,7 @@ import 'message_view.dart';
 import 'mini_player.dart';
 import 'name_dialog.dart';
 import 'song_picker_screen.dart';
+import 'song_menu.dart';
 import 'song_tile.dart';
 
 enum _Action { rename, delete }
@@ -219,11 +220,17 @@ class _Songs extends ConsumerWidget {
                 child: Icon(Icons.drag_handle),
               ),
             ),
-            trailing: IconButton(
-              tooltip: l10n.removeFromPlaylist,
-              onPressed: () => _remove(context, playlists, index),
-              icon: const Icon(Icons.close),
-            ),
+            trailing: song == null
+                ? IconButton(
+                    tooltip: l10n.removeFromPlaylist,
+                    onPressed: () => _remove(context, playlists, index),
+                    icon: const Icon(Icons.close),
+                  )
+                : SongMenu(
+                    song,
+                    onRemove: () => _remove(context, playlists, index),
+                    inFavorites: playlist.isFavorites,
+                  ),
           );
         },
       ),

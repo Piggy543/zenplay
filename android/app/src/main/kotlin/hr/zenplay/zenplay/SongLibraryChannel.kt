@@ -26,6 +26,7 @@ class SongLibraryChannel(
     private val mainThread = Handler(Looper.getMainLooper())
     private val artwork = ArtworkLoader(activity.applicationContext)
     private val renamer = SongRenamer(activity)
+    private val deleter = SongDeleter(activity)
     private var pendingPermission: MethodChannel.Result? = null
 
     init {
@@ -58,6 +59,7 @@ class SongLibraryChannel(
                     call.argument<String>("name")!!,
                     result,
                 )
+            "delete" -> deleter.delete(call.argument<Number>("id")!!.toLong(), result)
             else -> result.notImplemented()
         }
     }
@@ -97,8 +99,10 @@ class SongLibraryChannel(
         )
     }
 
-    fun onActivityResult(requestCode: Int, resultCode: Int) =
+    fun onActivityResult(requestCode: Int, resultCode: Int) {
         renamer.onActivityResult(requestCode, resultCode)
+        deleter.onActivityResult(requestCode, resultCode)
+    }
 
     private fun querySongs(context: Context, result: MethodChannel.Result) {
         thread(name = "songs") {

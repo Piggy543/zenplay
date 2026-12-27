@@ -20,6 +20,9 @@ abstract interface class SongLibrary {
   /// [PlatformException] s kodom `exists` ako taj naziv već postoji.
   Future<bool> rename(Song song, String name);
 
+  /// Trajno briše datoteku. Vraća `false` ako korisnik to ne dopusti.
+  Future<bool> delete(Song song);
+
   /// Slika albuma, oko [size] piksela široka. `null` ako je pjesma nema.
   Future<Uint8List?> artwork(int songId, {required int size});
 }
@@ -58,6 +61,10 @@ class DeviceSongLibrary implements SongLibrary {
         'name': name,
       }) ??
       false;
+
+  @override
+  Future<bool> delete(Song song) async =>
+      await _channel.invokeMethod<bool>('delete', {'id': song.id}) ?? false;
 
   @override
   Future<Uint8List?> artwork(int songId, {required int size}) =>

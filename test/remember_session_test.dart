@@ -51,6 +51,21 @@ void main() {
     expect(third.queueState!.position, 1);
   });
 
+  test('kad se obriše zadnja pjesma u redu, nema se što vratiti', () async {
+    final preferences = await emptyPreferences();
+    final playback = _Playback();
+    rememberSession(playback, preferences);
+    playback
+      ..queueState = (PlayQueue()..start([testSongs[0]])).save()
+      ..currentSong.value = testSongs[0]
+      ..queueState = null
+      ..currentSong.value = null;
+
+    final reopened = _Playback();
+    rememberSession(reopened, preferences);
+    expect(reopened.restoredAt, isNull);
+  });
+
   test('neispravan zapis ne ruši pokretanje', () async {
     final preferences = await emptyPreferences();
     await preferences.setString('sessionQueue', '{"songs":');

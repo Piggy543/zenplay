@@ -78,6 +78,48 @@ void main() {
     );
   }
 
+  test('brisanje miče pjesmu svugdje, ali kopija ostaje', () async {
+    final copy = Song(
+      id: 9,
+      uri: Uri.parse('content://media/9'),
+      title: testSongs[1].title,
+      duration: testSongs[1].duration,
+    );
+    final library = FakeSongLibrary()..found = [...testSongs, copy];
+    final playback = FakePlayback();
+    final container = ProviderContainer.test(
+      overrides: [
+        preferencesProvider.overrideWithValue(await emptyPreferences()),
+        songLibraryProvider.overrideWithValue(library),
+        playbackProvider.overrideWithValue(playback),
+      ],
+    );
+    container
+        .read(playlistsProvider.notifier)
+        .create('Vožnja', songs: testSongs);
+    await playback.playSongs(testSongs);
+    final names = container.read(songNamesProvider.notifier);
+    List<int> saved() => [
+      for (final song in container.read(playlistsProvider).single.songs)
+        song.id,
+    ];
+
+    library.allowDelete = false;
+    expect(await names.delete(testSongs[0]), isFalse);
+    expect(saved(), [0, 1, 2]);
+
+    library.allowDelete = true;
+    expect(await names.delete(testSongs[0]), isTrue);
+    expect(saved(), [1, 2]);
+    expect(playback.queue, testSongs.sublist(1));
+    expect(await container.read(songsProvider.future), hasLength(3));
+
+    expect(await names.delete(testSongs[1]), isTrue);
+    expect(saved(), [1, 2]);
+    final songs = await container.read(songsProvider.future);
+    expect(SongFinder(songs).findOnDevice(testSongs[1]), copy);
+  });
+
   test('preimenovana pjesma dolazi na svoje mjesto po abecedi', () async {
     Song song(int id, String title) => Song(
       id: id,

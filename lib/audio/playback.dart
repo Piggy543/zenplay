@@ -33,6 +33,9 @@ abstract interface class Playback {
   /// Pjesma je preimenovana; sviranje se zbog toga ne prekida.
   void replaceSong(Song renamed);
 
+  /// Datoteka je obrisana. Ako je baš ona svirala, nastavlja se sljedećom.
+  Future<void> removeSong(Song song);
+
   /// Stavlja pjesmu iza trenutne, a ako ništa nije odabrano, odmah je pušta.
   Future<void> playNext(Song song);
 

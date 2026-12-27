@@ -32,7 +32,13 @@ void rememberSession(
 
   void save() {
     final queue = playback.queueState;
-    if (queue == null) return;
+    if (queue == null) {
+      // Zadnja pjesma u redu je obrisana, pa se nema što nastaviti.
+      saved = null;
+      unawaited(preferences.remove(_queueKey));
+      unawaited(preferences.remove(_placeKey));
+      return;
+    }
     if (!identical(queue.songs, saved?.songs) ||
         !identical(queue.order, saved?.order) ||
         queue.title != saved?.title) {

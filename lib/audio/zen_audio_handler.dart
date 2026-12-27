@@ -92,6 +92,24 @@ class ZenAudioHandler extends BaseAudioHandler implements Playback {
   }
 
   @override
+  Future<void> removeSong(Song song) async {
+    final playedNow = _queue.current?.id == song.id;
+    final hasNext = _queue.remove(song.id);
+    _refreshUpcoming();
+    if (!playedNow) return;
+    final next = _queue.current;
+    if (next == null) {
+      currentSong.value = null;
+      playingFrom.value = null;
+      mediaItem.add(null);
+      await stop();
+      return;
+    }
+    if (!hasNext) await _player.pause();
+    await _load(next);
+  }
+
+  @override
   final ValueNotifier<List<Song>> upcoming = ValueNotifier(const []);
 
   void _refreshUpcoming() => upcoming.value = _queue.upcoming;
