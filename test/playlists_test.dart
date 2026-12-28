@@ -72,7 +72,8 @@ void main() {
     );
     old.read(playlistsProvider.notifier)
       ..create('Vožnja', songs: [testSongs[0].named('Čaj'), testSongs[2]])
-      ..toggleFavorite(testSongs[1]);
+      ..toggleFavorite(testSongs[1])
+      ..setStopAfterEach(1, true);
     final text = Backup(
       playlists: old.read(playlistsProvider),
       songNames: const {},
@@ -98,6 +99,7 @@ void main() {
 
     final lists = fresh.read(playlistsProvider);
     expect(lists.map((list) => list.name), ['', 'Moja', 'Vožnja']);
+    expect(lists.map((list) => list.stopAfterEach), [false, false, true]);
     expect(lists.first.songs.single.uri, onDevice[1].uri);
     final ride = lists.last.songs;
     expect(ride.map((song) => song.title), ['Čaj', 'Treća']);

@@ -21,6 +21,9 @@ class PlayQueue {
   /// Glazba staje na kraju trenutne pjesme. Isključi se čim se potroši.
   bool stopAfterCurrent = false;
 
+  /// [stopAfterCurrent] se nakon svake pjesme sam ponovno uključi.
+  bool stopAfterEach = false;
+
   /// Zadnja pjesma je odsvirana, pa "sviraj" kreće od početka.
   bool get finished => _finished;
   bool _finished = false;
@@ -123,6 +126,7 @@ class PlayQueue {
           position: _position,
           finished: _finished,
           title: title,
+          stopAfterEach: stopAfterEach,
         );
 
   void restore(SavedQueue saved) {
@@ -168,10 +172,9 @@ class PlayQueue {
 
   /// Trenutna pjesma je odsvirana do kraja. `null` znači da glazba staje.
   Song? completed() {
-    if (stopAfterCurrent) {
-      stopAfterCurrent = false;
-      return null;
-    }
+    final stops = stopAfterCurrent;
+    stopAfterCurrent = stopAfterEach;
+    if (stops) return null;
     final song = next();
     _finished = song == null;
     return song;

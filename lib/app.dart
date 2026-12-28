@@ -7,11 +7,15 @@ import 'ui/home_screen.dart';
 import 'ui/theme.dart';
 import 'ui/theme_choice.dart';
 
+/// Za otvaranje ekrana iz widgeta na početnom zaslonu.
+final navigatorKey = GlobalKey<NavigatorState>();
+
 class ZenPlayApp extends ConsumerWidget {
   const ZenPlayApp({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => MaterialApp(
+    navigatorKey: navigatorKey,
     onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
     theme: zenTheme(Brightness.light),
     themeMode: ref.watch(themeChoiceProvider),

@@ -92,6 +92,22 @@ void main() {
     }
   });
 
+  test('trajna postavka staje nakon svake pjesme, osim kad se isključi', () {
+    final queue = PlayQueue()
+      ..start(testSongs)
+      ..stopAfterEach = true
+      ..stopAfterCurrent = true;
+    expect(queue.completed(), isNull);
+    expect(queue.stopAfterCurrent, isTrue);
+    expect(queue.next(), testSongs[1]);
+    expect(queue.completed(), isNull);
+    // Jednom dalje bez zaustavljanja, a zatim opet po postavci.
+    queue.stopAfterCurrent = false;
+    expect(queue.completed(), testSongs[2]);
+    expect(queue.completed(), isNull);
+    expect(queue.current, testSongs[2]);
+  });
+
   test('ručni prelazak ne troši "stani nakon ove pjesme"', () {
     final queue = PlayQueue()
       ..start(testSongs)

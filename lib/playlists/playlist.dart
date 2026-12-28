@@ -4,7 +4,12 @@ import '../library/song.dart';
 const favoritesId = 0;
 
 class Playlist {
-  const Playlist({required this.id, required this.name, this.songs = const []});
+  const Playlist({
+    required this.id,
+    required this.name,
+    this.songs = const [],
+    this.stopAfterEach = false,
+  });
 
   factory Playlist.fromMap(Map<String, Object?> map) => Playlist(
     id: map['id']! as int,
@@ -13,16 +18,23 @@ class Playlist {
       for (final song in map['songs']! as List<Object?>)
         Song.fromMap(song! as Map<Object?, Object?>),
     ],
+    stopAfterEach: map['stopAfterEach'] as bool? ?? false,
   );
 
   Map<String, Object?> toMap() => {
     'id': id,
     'name': name,
     'songs': [for (final song in songs) song.toMap()],
+    if (stopAfterEach) 'stopAfterEach': true,
   };
 
-  Playlist copyWith({String? name, List<Song>? songs}) =>
-      Playlist(id: id, name: name ?? this.name, songs: songs ?? this.songs);
+  Playlist copyWith({String? name, List<Song>? songs, bool? stopAfterEach}) =>
+      Playlist(
+        id: id,
+        name: name ?? this.name,
+        songs: songs ?? this.songs,
+        stopAfterEach: stopAfterEach ?? this.stopAfterEach,
+      );
 
   bool get isFavorites => id == favoritesId;
 
@@ -32,6 +44,9 @@ class Playlist {
   /// Podaci o pjesmama u trenutku dodavanja. Za sviranje se uspoređuju s
   /// pjesmama koje su trenutno na mobitelu, vidi [findOnDevice].
   final List<Song> songs;
+
+  /// Dok ova playlista svira, glazba staje nakon svake pjesme.
+  final bool stopAfterEach;
 }
 
 /// Omiljene su uvijek prva playlista, iako se spremaju tek s prvom pjesmom.

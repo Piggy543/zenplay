@@ -68,6 +68,23 @@ void main() {
     expect(started, [1, 9, 2]);
   });
 
+  test('trajna postavka staje nakon svake pjesme', () async {
+    await playback.playSongs(songs, stopAfterEach: true);
+    for (final id in [0, 1]) {
+      await until(() => playback.isPlaying.value, 'početak');
+      await until(() => !playback.isPlaying.value, 'kraj pjesme');
+      expect(playback.currentSong.value, songs[id]);
+      expect(playback.stopAfterCurrent.value, isTrue);
+      await playback.skipToNext();
+      await playback.play();
+    }
+    await playback.pause();
+    // Druga playlista svira kao i dosad.
+    await playback.playSongs([songs[0]]);
+    expect(playback.stopAfterCurrent.value, isFalse);
+    await playback.pause();
+  });
+
   test('umjesto obrisane svira sljedeća, a prazan red stane', () async {
     await playback.playSongs(songs.sublist(0, 2));
     await until(() => playback.isPlaying.value, 'početak');

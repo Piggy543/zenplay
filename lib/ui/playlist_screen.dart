@@ -226,7 +226,16 @@ class _Songs extends ConsumerWidget {
       playable,
       index: song == null ? null : playable.indexOf(song),
       title: playlistName(l10n, playlist),
+      stopAfterEach: playlist.stopAfterEach,
     );
+
+    void setStopAfterEach(bool value) {
+      playlists.setStopAfterEach(playlist.id, value);
+      // Vrijedi odmah, i za pjesmu koja upravo svira.
+      if (playback.playingFrom.value == playlistName(l10n, playlist)) {
+        playback.setStopAfterEach(value);
+      }
+    }
 
     SongTile tile(int index, Song? current, {Widget? handle}) {
       final song = found[index];
@@ -271,20 +280,35 @@ class _Songs extends ConsumerWidget {
               )
             : ReorderableListView.builder(
                 buildDefaultDragHandles: false,
-                header: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(l10n.songCount(playlist.songs.length)),
+                header: Column(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(l10n.songCount(playlist.songs.length)),
+                          ),
+                          FilledButton.icon(
+                            onPressed: playable.isEmpty ? null : play,
+                            icon: const Icon(Icons.play_arrow),
+                            label: Text(l10n.playPlaylist),
+                          ),
+                        ],
                       ),
-                      FilledButton.icon(
-                        onPressed: playable.isEmpty ? null : play,
-                        icon: const Icon(Icons.play_arrow),
-                        label: Text(l10n.playPlaylist),
+                    ),
+                    SwitchListTile(
+                      secondary: Icon(
+                        Icons.stop_circle_outlined,
+                        color: playlist.stopAfterEach
+                            ? Theme.of(context).colorScheme.tertiary
+                            : null,
                       ),
-                    ],
-                  ),
+                      title: Text(l10n.stopAfterEach),
+                      value: playlist.stopAfterEach,
+                      onChanged: setStopAfterEach,
+                    ),
+                  ],
                 ),
                 itemCount: found.length,
                 onReorderItem: (from, to) =>

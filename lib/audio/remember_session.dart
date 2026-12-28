@@ -41,7 +41,8 @@ void rememberSession(
     }
     if (!identical(queue.songs, saved?.songs) ||
         !identical(queue.order, saved?.order) ||
-        queue.title != saved?.title) {
+        queue.title != saved?.title ||
+        queue.stopAfterEach != saved?.stopAfterEach) {
       unawaited(
         preferences.setString(
           _queueKey,
@@ -49,6 +50,7 @@ void rememberSession(
             'songs': [for (final song in queue.songs) song.toMap()],
             'order': queue.order,
             'title': queue.title,
+            'stopAfterEach': queue.stopAfterEach,
           }),
         ),
       );
@@ -75,6 +77,7 @@ void rememberSession(
     save();
   });
   playback.upcoming.addListener(save);
+  playback.stopAfterEach.addListener(save);
   playback.isPlaying.addListener(save);
   playback.position.listen((now) {
     place = now;
@@ -98,6 +101,7 @@ void _restore(Playback playback, SharedPreferencesWithCache preferences) {
       position: placeMap['position']! as int,
       finished: placeMap['finished']! as bool,
       title: queueMap['title'] as String?,
+      stopAfterEach: queueMap['stopAfterEach'] as bool? ?? false,
     ),
     Duration(milliseconds: placeMap['ms']! as int),
   );

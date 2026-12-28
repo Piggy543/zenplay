@@ -51,7 +51,11 @@ Future<void> _play(
     }
   }
   if (songs.isNotEmpty) {
-    await playback.playSongs(songs, title: title);
+    await playback.playSongs(
+      songs,
+      title: title,
+      stopAfterEach: playlist.stopAfterEach,
+    );
   } else if (context.mounted) {
     await openPlaylist(context, playlist.id);
   }

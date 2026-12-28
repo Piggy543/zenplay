@@ -43,6 +43,9 @@ class Playlists extends Notifier<List<Playlist>> {
   void setSongs(int id, List<Song> songs) =>
       _update(id, (list) => list.copyWith(songs: songs));
 
+  void setStopAfterEach(int id, bool value) =>
+      _update(id, (list) => list.copyWith(stopAfterEach: value));
+
   /// Pjesma se na istoj playlisti nalazi samo jednom.
   void addSong(int id, Song song) => _update(
     id,
@@ -112,12 +115,22 @@ class Playlists extends Notifier<List<Playlist>> {
             : !old.isFavorites && old.name == list.name,
       );
       if (index != -1) {
-        lists[index] = lists[index].copyWith(songs: songs);
+        lists[index] = lists[index].copyWith(
+          songs: songs,
+          stopAfterEach: list.stopAfterEach,
+        );
       } else if (list.isFavorites) {
         lists.insert(0, list.copyWith(songs: songs));
       } else {
         final id = lists.fold(0, (highest, old) => max(highest, old.id)) + 1;
-        lists.add(Playlist(id: id, name: list.name, songs: songs));
+        lists.add(
+          Playlist(
+            id: id,
+            name: list.name,
+            songs: songs,
+            stopAfterEach: list.stopAfterEach,
+          ),
+        );
       }
     }
     _save(lists);

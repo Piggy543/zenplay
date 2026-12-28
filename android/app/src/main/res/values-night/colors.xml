@@ -1,4 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="launch_background">#12172B</color>
+    <!-- Widget, iste boje kao u aplikaciji (theme.dart). -->
+    <color name="widget_top">#3D3568</color>
+    <color name="widget_bottom">#171C33</color>
+    <color name="widget_text">#F1F3F9</color>
+    <color name="widget_muted">#A9B0C3</color>
+    <color name="widget_purple">#A78BFA</color>
+    <color name="widget_pink">#F472B6</color>
+    <color name="widget_on_accent">#12172B</color>
+    <color name="widget_button">#343A5E</color>
+    <color name="widget_track">#4A5273</color>
 </resources>

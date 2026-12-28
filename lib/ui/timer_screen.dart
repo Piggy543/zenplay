@@ -9,9 +9,27 @@ import '../timer/minutes.dart';
 import 'format.dart';
 import 'illustrations.dart';
 
+const _routeName = 'timer';
+
 Future<void> openTimer(BuildContext context) =>
-    Navigator.of(context)
-        .push(MaterialPageRoute<void>(builder: (_) => const TimerScreen()));
+    _openTimer(Navigator.of(context));
+
+Future<void> _openTimer(NavigatorState navigator) => navigator.push(
+  MaterialPageRoute<void>(
+    settings: const RouteSettings(name: _routeName),
+    builder: (_) => const TimerScreen(),
+  ),
+);
+
+/// Otvara timer iz widgeta, ako već nije otvoren.
+void showTimer(NavigatorState navigator) {
+  var open = false;
+  navigator.popUntil((route) {
+    open = route.settings.name == _routeName;
+    return true;
+  });
+  if (!open) unawaited(_openTimer(navigator));
+}
 
 class TimerScreen extends ConsumerStatefulWidget {
   const TimerScreen({super.key});

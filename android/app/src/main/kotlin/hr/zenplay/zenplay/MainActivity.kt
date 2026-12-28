@@ -1,9 +1,9 @@
 package hr.zenplay.zenplay
 
 import android.content.Intent
+import android.os.Bundle
 import com.ryanheise.audioservice.AudioServiceActivity
 import io.flutter.embedding.engine.FlutterEngine
-import java.lang.ref.WeakReference
 
 class MainActivity : AudioServiceActivity() {
     private var songLibrary: SongLibraryChannel? = null
@@ -11,13 +11,27 @@ class MainActivity : AudioServiceActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
-        // Isti engine nastavlja raditi i kad se ekran zatvori pa ponovno otvori.
-        if (flutterEngine !== quietEngine?.get()) {
-            quietEngine = WeakReference(flutterEngine)
-            QuietModeChannel(applicationContext, flutterEngine)
-        }
+        EngineChannels.attach(applicationContext, flutterEngine)
         songLibrary = SongLibraryChannel(this, flutterEngine.dartExecutor.binaryMessenger)
         backup = BackupChannel(this, flutterEngine.dartExecutor.binaryMessenger)
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        // Nakon okretanja ekrana i otvaranja iz nedavnih stiže isti, stari zahtjev.
+        val old = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+        if (savedInstanceState == null && !old) openFromWidget(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        openFromWidget(intent)
+    }
+
+    private fun openFromWidget(intent: Intent) {
+        if (intent.action == HomeWidget.ACTION_OPEN_TIMER) {
+            HomeWidgetChannel.send(applicationContext, "openTimer")
+        }
     }
 
     override fun onRequestPermissionsResult(
@@ -34,9 +48,5 @@ class MainActivity : AudioServiceActivity() {
         super.onActivityResult(requestCode, resultCode, data)
         songLibrary?.onActivityResult(requestCode, resultCode)
         backup?.onActivityResult(requestCode, resultCode, data)
-    }
-
-    private companion object {
-        var quietEngine: WeakReference<FlutterEngine>? = null
     }
 }

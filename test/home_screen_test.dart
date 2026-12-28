@@ -13,6 +13,7 @@ import 'package:zenplay/playlists/playlists.dart';
 import 'package:zenplay/providers.dart';
 import 'package:zenplay/quiet/quiet_while_playing.dart';
 import 'package:zenplay/timer/sleep_timer.dart';
+import 'package:zenplay/ui/mini_player.dart';
 
 import 'fakes.dart';
 
@@ -136,6 +137,38 @@ void main() {
     await tester.tap(find.text('Obriši'));
     await tester.pumpAndSettle();
     expect(find.text('Još nema playlista'), findsOneWidget);
+  });
+
+  testWidgets('playlista može uvijek stati nakon svake pjesme', (tester) async {
+    await openSongs(tester);
+    await tester.tap(find.byTooltip('Više mogućnosti').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Dodaj u omiljene'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Playliste'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ListTile, 'Omiljene'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sviraj playlistu'));
+    await tester.pumpAndSettle();
+    expect(playback.stopAfterCurrent.value, isFalse);
+
+    // Vrijedi odmah i za pjesmu koja već svira.
+    await tester.tap(find.text('Uvijek stani nakon svake pjesme'));
+    await tester.pumpAndSettle();
+    expect(playback.stopAfterCurrent.value, isTrue);
+    await tester.tap(find.byType(MiniPlayer));
+    await tester.pumpAndSettle();
+    expect(find.text('Uvijek na ovoj playlisti'), findsOneWidget);
+
+    // Ostali popisi sviraju bez zaustavljanja, a playlista pamti postavku.
+    await playback.playSongs(testSongs);
+    expect(playback.stopAfterCurrent.value, isFalse);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sviraj playlistu'));
+    await tester.pumpAndSettle();
+    expect(playback.stopAfterCurrent.value, isTrue);
   });
 
   testWidgets('obrisana datoteka je označena i ne svira', (tester) async {

@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../home_widget/home_widget_link.dart';
 import '../l10n/app_localizations.dart';
 import '../providers.dart';
 import 'backup_tiles.dart';
@@ -54,6 +55,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       },
     );
     if (open ?? false) await quiet.requestAccess();
+  }
+
+  Future<void> _addWidget() async {
+    final messenger = ScaffoldMessenger.of(context);
+    final manually = AppLocalizations.of(context).addWidgetManually;
+    if (await HomeWidgetLink.add()) return;
+    messenger.showSnackBar(SnackBar(content: Text(manually)));
   }
 
   @override
@@ -120,6 +128,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             ),
           ),
           const BackupTiles(),
+          const Divider(),
+          ListTile(
+            leading: const Icon(Icons.widgets_outlined),
+            title: Text(l10n.addWidget),
+            subtitle: Text(l10n.addWidgetBody),
+            onTap: _addWidget,
+          ),
         ],
       ),
     );
