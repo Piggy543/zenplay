@@ -251,9 +251,12 @@ adb shell 'kill -9 $(pidof hr.zenplay.app)'
 expect_zen 0 300 'nakon rušenja zvukovi se vrate sami'
 
 # Nakon ponovnog otvaranja u donjoj traci čeka zadnja pjesma, ali ne svira.
+# Ekran je od provjere iznad ugašen.
+adb shell input keyevent 224
+adb shell wm dismiss-keyguard
 adb shell am start -W -n hr.zenplay.app/hr.zenplay.zenplay.MainActivity
 sleep 6
-tap 'Jutarnja kava Nova'
+tap 'Jutarnja kava Nova' -1
 shot 9-nastavak
 adb shell dumpsys media_session > "$out/nastavak.txt"
 if grep -A25 'hr.zenplay.app' "$out/nastavak.txt" | grep -qE 'state=(PLAYING|3)'; then
@@ -261,3 +264,55 @@ if grep -A25 'hr.zenplay.app' "$out/nastavak.txt" | grep -qE 'state=(PLAYING|3)'
   exit 1
 fi
 echo 'U redu: zadnja pjesma čeka nastavak'
+
+# Widget na početnom zaslonu.
+playing() {
+  adb shell dumpsys media_session | grep -A25 'hr.zenplay.app' | grep -qE 'state=(PLAYING|3)'
+}
+expect_playing() { # <yes|no> <najviše sekundi> <opis>
+  for _ in $(seq "$2"); do
+    if { playing && echo yes || echo no; } | grep -qx "$1"; then
+      echo "U redu: $3"
+      return
+    fi
+    sleep 1
+  done
+  echo "Neuspjeh: $3"
+  adb logcat -d | grep -iE 'ForegroundService|AndroidRuntime|flutter' | tail -20
+  return 1
+}
+adb shell input keyevent 4
+sleep 2
+tap Postavke
+adb shell input swipe 500 1800 500 400
+sleep 2
+tap 'Dodaj widget'
+sleep 3
+shot 17-dodavanje-widgeta
+tap 'Add to home screen' -1
+adb shell input keyevent 3
+sleep 4
+# Android ga može staviti i na drugu stranicu.
+screen_texts | grep -q 'Pusti samo ovu pjesmu' || {
+  adb shell input swipe 900 1200 100 1200 200
+  sleep 3
+}
+shot 18-widget-svijetli
+screen_texts
+# Aplikacija ne radi, a jedan dodir je pokrene bez otvaranja i sam zaustavi.
+adb shell 'kill -9 $(pidof hr.zenplay.app)'
+sleep 3
+tap 'Pusti samo ovu pjesmu'
+expect_playing yes 20 'widget pokreće glazbu i kad je aplikacija ugašena'
+adb shell cmd uimode night yes
+sleep 4
+shot 19-widget-tamni-staje
+expect_playing no 90 'glazba je stala na kraju pjesme'
+sleep 3
+shot 20-widget-nakon-pjesme
+screen_texts | grep 'Pusti samo ovu pjesmu'
+tap Timer
+sleep 3
+shot 21-timer-iz-widgeta
+screen_texts | grep 'Brzi odabir'
+echo 'U redu: mjesec na widgetu otvara timer'

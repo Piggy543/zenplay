@@ -34,4 +34,4 @@ GitHub iste provjere pokreće na svakom pull requestu, a uz njih izradi APK i is
 
 ## Jezici
 
-Tekstovi su u `lib/l10n/app_hr.arb`. Novi jezik dodaje se datotekom `app_<jezik>.arb` s istim ključevima.
+Tekstovi su u `lib/l10n/app_hr.arb`. Novi jezik dodaje se datotekom `app_<jezik>.arb` s istim ključevima. Tekstovi widgeta za početni zaslon su u `android/app/src/main/res/values/strings.xml`.

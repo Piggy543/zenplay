@@ -48,6 +48,8 @@ class ZenAudioHandler extends BaseAudioHandler implements Playback {
   @override
   final ValueNotifier<bool> stopAfterCurrent = ValueNotifier<bool>(false);
   @override
+  final ValueNotifier<bool> stopAfterEach = ValueNotifier(false);
+  @override
   final ValueNotifier<String?> playingFrom = ValueNotifier(null);
   @override
   final ValueNotifier<bool> shuffle = ValueNotifier(false);
@@ -65,9 +67,15 @@ class ZenAudioHandler extends BaseAudioHandler implements Playback {
   }
 
   @override
-  Future<void> playSongs(List<Song> songs, {int? index, String? title}) async {
+  Future<void> playSongs(
+    List<Song> songs, {
+    int? index,
+    String? title,
+    bool stopAfterEach = false,
+  }) async {
     _queue.start(songs, index);
     playingFrom.value = title;
+    setStopAfterEach(stopAfterEach);
     if (await _load(_queue.current!)) await play();
   }
 
@@ -78,6 +86,7 @@ class ZenAudioHandler extends BaseAudioHandler implements Playback {
   Future<void> restore(SavedQueue queue, Duration at) async {
     _queue.restore(queue);
     playingFrom.value = queue.title;
+    setStopAfterEach(queue.stopAfterEach);
     await _load(_queue.current!, at: at);
   }
 
@@ -183,6 +192,14 @@ class ZenAudioHandler extends BaseAudioHandler implements Playback {
   }
 
   @override
+  void setStopAfterEach(bool value) {
+    if (value == stopAfterEach.value) return;
+    _queue.stopAfterEach = value;
+    stopAfterEach.value = value;
+    setStopAfterCurrent(value);
+  }
+
+  @override
   void setShuffle(bool value) {
     _queue.shuffle = value;
     _refreshUpcoming();
@@ -209,7 +226,7 @@ class ZenAudioHandler extends BaseAudioHandler implements Playback {
   Future<void> _onCompleted() async {
     final stopping = _queue.stopAfterCurrent;
     final next = _queue.completed();
-    stopAfterCurrent.value = false;
+    stopAfterCurrent.value = _queue.stopAfterCurrent;
     if (stopping) _stoppedAfterCurrent.add(null);
     if (next == null) {
       await _rewindAndPause();
@@ -227,6 +244,7 @@ class ZenAudioHandler extends BaseAudioHandler implements Playback {
   /// Učitava pjesmu, a datoteke koje se ne mogu otvoriti preskače.
   /// Vraća `false` ako nema što svirati ili je u međuvremenu odabrana druga.
   Future<bool> _load(Song song, {Duration? at}) async {
+    if (_queue.stopAfterEach) setStopAfterCurrent(true);
     Song? candidate = song;
     // Uz ponavljanje red nema kraja, pa se svaka pjesma pokuša samo jednom.
     for (var tries = 0; candidate != null && tries < _queue.length; tries++) {

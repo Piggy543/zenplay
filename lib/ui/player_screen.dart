@@ -87,20 +87,30 @@ class _Player extends StatelessWidget {
     final screen = MediaQuery.sizeOf(context);
     final largeText = MediaQuery.textScalerOf(context).scale(1) > 1.3;
     final options = [
-      ValueListenableBuilder(
-        valueListenable: playback.stopAfterCurrent,
-        builder: (context, value, _) => MergeSemantics(
-          child: Semantics(
-            toggled: value,
-            child: _Option(
-              icon: Icons.stop_circle_outlined,
-              title: l10n.stopAfterThisSong,
-              state: value ? l10n.optionOn : l10n.optionOff,
-              active: value,
-              onTap: () => playback.setStopAfterCurrent(!value),
+      ListenableBuilder(
+        listenable: Listenable.merge([
+          playback.stopAfterCurrent,
+          playback.stopAfterEach,
+        ]),
+        builder: (context, _) {
+          final value = playback.stopAfterCurrent.value;
+          return MergeSemantics(
+            child: Semantics(
+              toggled: value,
+              child: _Option(
+                icon: Icons.stop_circle_outlined,
+                title: l10n.stopAfterThisSong,
+                state: !value
+                    ? l10n.optionOff
+                    : playback.stopAfterEach.value
+                    ? l10n.optionAlways
+                    : l10n.optionOn,
+                active: value,
+                onTap: () => playback.setStopAfterCurrent(!value),
+              ),
             ),
-          ),
-        ),
+          );
+        },
       ),
       TimerCountdown(
         builder: (context, remaining) => _Option(

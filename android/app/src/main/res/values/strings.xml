@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Tekstovi widgeta. Ostali su u lib/l10n. -->
+<resources>
+    <string name="widget_name">ZenPlay</string>
+    <string name="widget_description">Kontrole sviranja i „Stani nakon ove pjesme”</string>
+    <string name="widget_empty">Dodirni i odaberi pjesmu</string>
+    <string name="widget_all_songs">Sve pjesme</string>
+    <string name="widget_play">Sviraj</string>
+    <string name="widget_pause">Pauziraj</string>
+    <string name="widget_previous">Prethodna pjesma</string>
+    <string name="widget_next">Sljedeća pjesma</string>
+    <string name="widget_stop_off">Stani nakon ove pjesme</string>
+    <string name="widget_stop_on">Staje nakon ove pjesme</string>
+    <string name="widget_play_only">Pusti samo ovu pjesmu</string>
+    <string name="widget_stops_in">Staje za %s</string>
+    <string name="widget_timer">Timer</string>
+</resources>

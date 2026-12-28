@@ -15,8 +15,14 @@ class DeviceQuietMode implements QuietMode {
   static const _channel = MethodChannel('hr.zenplay/quiet');
 
   @override
-  Future<bool> isSupported() async =>
-      await _channel.invokeMethod<bool>('isSupported') ?? false;
+  Future<bool> isSupported() async {
+    try {
+      return await _channel.invokeMethod<bool>('isSupported') ?? false;
+    } on MissingPluginException {
+      // Slušalice su pokrenule sviranje, a ekran još nije otvoren.
+      return false;
+    }
+  }
 
   @override
   Future<bool> hasAccess() async =>

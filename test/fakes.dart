@@ -76,6 +76,8 @@ class FakePlayback implements Playback {
   @override
   final ValueNotifier<bool> stopAfterCurrent = ValueNotifier(false);
   @override
+  final ValueNotifier<bool> stopAfterEach = ValueNotifier(false);
+  @override
   final ValueNotifier<String?> playingFrom = ValueNotifier(null);
   @override
   final ValueNotifier<bool> shuffle = ValueNotifier(false);
@@ -89,8 +91,14 @@ class FakePlayback implements Playback {
   Stream<Duration> get position => Stream.value(const Duration(seconds: 65));
 
   @override
-  Future<void> playSongs(List<Song> songs, {int? index, String? title}) async {
+  Future<void> playSongs(
+    List<Song> songs, {
+    int? index,
+    String? title,
+    bool stopAfterEach = false,
+  }) async {
     queue = songs;
+    setStopAfterEach(stopAfterEach);
     playingFrom.value = title;
     currentSong.value = songs[index ?? 0];
     isPlaying.value = true;
@@ -153,7 +161,8 @@ class FakePlayback implements Playback {
   Future<void> pause() async => isPlaying.value = false;
 
   @override
-  Future<void> seek(Duration position) async {}
+  Future<void> seek(Duration position) async => soughtTo = position;
+  Duration? soughtTo;
 
   @override
   Future<void> skipToNext() async {}
@@ -166,6 +175,13 @@ class FakePlayback implements Playback {
 
   @override
   void setRepeat(bool value) => repeat.value = value;
+
+  @override
+  void setStopAfterEach(bool value) {
+    if (value == stopAfterEach.value) return;
+    stopAfterEach.value = value;
+    stopAfterCurrent.value = value;
+  }
 
   @override
   void setStopAfterCurrent(bool value) => stopAfterCurrent.value = value;

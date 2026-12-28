@@ -8,6 +8,7 @@ class SavedQueue {
     required this.position,
     this.finished = false,
     this.title,
+    this.stopAfterEach = false,
   });
 
   final List<Song> songs;
@@ -21,4 +22,7 @@ class SavedQueue {
 
   /// Naziv playliste; `null` za popis svih pjesama.
   final String? title;
+
+  /// Playlista na kojoj glazba staje nakon svake pjesme.
+  final bool stopAfterEach;
 }

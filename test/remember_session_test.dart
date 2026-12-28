@@ -51,6 +51,27 @@ void main() {
     expect(third.queueState!.position, 1);
   });
 
+  test(
+    'pamti trajno zaustavljanje i kad se promijeni usred sviranja',
+    () async {
+      final preferences = await emptyPreferences();
+      final queue = PlayQueue()..start(testSongs);
+      final first = _Playback();
+      rememberSession(first, preferences);
+      first
+        ..queueState = queue.save(title: 'Meditacije')
+        ..currentSong.value = testSongs[0];
+      queue.stopAfterEach = true;
+      first
+        ..queueState = queue.save(title: 'Meditacije')
+        ..setStopAfterEach(true);
+
+      final second = _Playback();
+      rememberSession(second, preferences);
+      expect(second.queueState!.stopAfterEach, isTrue);
+    },
+  );
+
   test('kad se obriše zadnja pjesma u redu, nema se što vratiti', () async {
     final preferences = await emptyPreferences();
     final playback = _Playback();
