@@ -36,16 +36,13 @@ class SearchableSongs extends StatelessWidget {
   );
 }
 
-/// Polje za pretragu iznad popisa. Bez drugih tekstova traži pjesme.
+/// Polje za pretragu iznad popisa.
 class SearchableList<T> extends StatefulWidget {
   const SearchableList({
     super.key,
     required this.items,
     required this.textOf,
     required this.builder,
-    this.hint,
-    this.emptyTitle,
-    this.emptyBody,
   });
 
   final List<T> items;
@@ -56,10 +53,6 @@ class SearchableList<T> extends StatefulWidget {
   /// Crta pronađene stavke, a bez pretrage sve.
   final Widget Function(BuildContext context, List<T> found, bool searching)
   builder;
-
-  final String? hint;
-  final String? emptyTitle;
-  final String? emptyBody;
 
   @override
   State<SearchableList<T>> createState() => _SearchableListState<T>();
@@ -94,7 +87,7 @@ class _SearchableListState<T> extends State<SearchableList<T>> {
                     borderRadius: BorderRadius.circular(28),
                     borderSide: BorderSide.none,
                   ),
-                  hintText: widget.hint ?? l10n.searchSongs,
+                  hintText: l10n.searchSongs,
                   prefixIcon: const Icon(Icons.search),
                   suffixIcon: query.text.isEmpty
                       ? null
@@ -109,10 +102,7 @@ class _SearchableListState<T> extends State<SearchableList<T>> {
             ),
             Expanded(
               child: found.isEmpty
-                  ? _NothingFound(
-                      title: widget.emptyTitle ?? l10n.searchEmpty,
-                      body: widget.emptyBody ?? l10n.searchEmptyBody,
-                    )
+                  ? const _NothingFound()
                   : KeyedSubtree(
                       // Novi rezultati počinju od vrha.
                       key: ValueKey(query.text),
@@ -132,13 +122,11 @@ class _SearchableListState<T> extends State<SearchableList<T>> {
 
 /// Pri vrhu, da ostane vidljivo iznad tipkovnice.
 class _NothingFound extends StatelessWidget {
-  const _NothingFound({required this.title, required this.body});
-
-  final String title;
-  final String body;
+  const _NothingFound();
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(32, 16, 32, 16),
@@ -150,13 +138,13 @@ class _NothingFound extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           Text(
-            title,
+            l10n.searchEmpty,
             style: theme.textTheme.titleLarge,
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 8),
           Text(
-            body,
+            l10n.searchEmptyBody,
             style: theme.textTheme.bodyMedium?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
             ),

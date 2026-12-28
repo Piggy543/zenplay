@@ -661,36 +661,6 @@ void main() {
     expect(favorites(), testSongs);
   });
 
-  testWidgets('izvođač otvara svoje pjesme i one sviraju', (tester) async {
-    Song song(int id, String title, [String? artist]) =>
-        Song(id: id, uri: Uri(), title: title, artist: artist);
-    final sea = song(1, 'More', 'Mira Val');
-    final wind = song(2, 'Mira Val - Vjetar');
-    library.found = [sea, wind, song(3, 'Zora')];
-    await open(tester);
-    await tester.tap(find.text('Izvođači'));
-    await tester.pumpAndSettle();
-    expect(find.text('Nepoznat izvođač'), findsOneWidget);
-    expect(find.text('2 pjesme'), findsOneWidget);
-
-    await tester.enterText(find.byType(TextField), 'nema');
-    await tester.pumpAndSettle();
-    expect(find.text('Nema takvog izvođača'), findsOneWidget);
-    await tester.enterText(find.byType(TextField), 'mira');
-    await tester.pumpAndSettle();
-    expect(find.text('Nepoznat izvođač'), findsNothing);
-
-    await tester.tap(find.text('Mira Val'));
-    await tester.pumpAndSettle();
-    expect(find.text('Zora'), findsNothing);
-    await tester.tap(find.text('Mira Val - Vjetar'));
-    // Dugačak naziv u traci klizi, pa se ekran ne smiri.
-    await tester.pump();
-    expect(playback.queue, [sea, wind]);
-    expect(playback.currentSong.value, wind);
-    expect(playback.playingFrom.value, 'Mira Val');
-  });
-
   testWidgets('pretraga i redanje playliste', (tester) async {
     await open(tester);
     final container = ProviderScope.containerOf(

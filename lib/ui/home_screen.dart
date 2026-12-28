@@ -6,7 +6,6 @@ import '../library/song_order.dart';
 import '../playlists/playlists.dart';
 import '../providers.dart';
 import 'all_songs_view.dart';
-import 'artists_view.dart';
 import 'mini_player.dart';
 import 'playlists_view.dart';
 import 'settings_screen.dart';
@@ -52,7 +51,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         ref.watch(playlistsProvider).where((list) => !list.isFavorites).length >
         1;
     final reordering = _reordering && canReorder;
-    final titles = [l10n.playlists, l10n.allSongs, l10n.artists];
+    final titles = [l10n.playlists, l10n.allSongs];
     return Scaffold(
       appBar: AppBar(
         title: Text(titles[_tab]),
@@ -96,7 +95,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         children: [
           PlaylistsView(reordering: reordering),
           const AllSongsView(),
-          const ArtistsView(),
         ],
       ),
       bottomNavigationBar: Column(
@@ -120,10 +118,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               NavigationDestination(
                 icon: const Icon(Icons.music_note),
                 label: l10n.allSongs,
-              ),
-              NavigationDestination(
-                icon: const Icon(Icons.person),
-                label: l10n.artists,
               ),
             ],
           ),

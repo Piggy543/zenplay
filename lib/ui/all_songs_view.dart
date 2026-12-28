@@ -16,62 +16,45 @@ import 'song_menu.dart';
 import 'song_tile.dart';
 
 /// Sve pjesme s mobitela, uz traženje dopuštenja kad ga nema.
-class AllSongsView extends StatelessWidget {
+class AllSongsView extends ConsumerWidget {
   const AllSongsView({super.key});
 
   @override
-  Widget build(BuildContext context) => SongsGate(
-    builder: (context, songs) => SearchableSongs(
-      songs: songs,
-      header: PlayAll(songs),
-      // Nakon pronađene pjesme sviranje se nastavlja cijelim popisom.
-      itemBuilder: (context, song) => PlayableSong(songs, songs.indexOf(song)),
-    ),
+  Widget build(BuildContext context, WidgetRef ref) => SongsGate(
+    builder: (context, songs) {
+      final playback = ref.watch(playbackProvider);
+      return ValueListenableBuilder(
+        valueListenable: playback.currentSong,
+        builder: (context, current, _) => SearchableSongs(
+          songs: songs,
+          header: _PlayAll(songs),
+          itemBuilder: (context, song) => SongTile(
+            song: song,
+            playing: song.id == current?.id,
+            // Nakon pronađene pjesme sviranje se nastavlja cijelim popisom.
+            onTap: () =>
+                song.id == current?.id && playback.playingFrom.value == null
+                ? openPlayer(context)
+                : playback.playSongs(songs, index: songs.indexOf(song)),
+            trailing: SongMenu(song),
+          ),
+        ),
+      );
+    },
   );
 }
 
-/// Pjesma u popisu [songs]. Dodir pušta popis od nje, a ako već svira iz tog
-/// popisa, otvara player.
-class PlayableSong extends ConsumerWidget {
-  const PlayableSong(this.songs, this.index, {super.key, this.title});
+class _PlayAll extends ConsumerWidget {
+  const _PlayAll(this.songs);
 
   final List<Song> songs;
-  final int index;
-
-  /// Naziv popisa; `null` za sve pjesme.
-  final String? title;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final playback = ref.watch(playbackProvider);
-    final song = songs[index];
-    return ValueListenableBuilder(
-      valueListenable: playback.currentSong,
-      builder: (context, current, _) => SongTile(
-        song: song,
-        playing: song.id == current?.id,
-        onTap: () =>
-            song.id == current?.id && playback.playingFrom.value == title
-            ? openPlayer(context)
-            : playback.playSongs(songs, index: index, title: title),
-        trailing: SongMenu(song),
-      ),
-    );
-  }
-}
-
-class PlayAll extends ConsumerWidget {
-  const PlayAll(this.songs, {super.key, this.title});
-
-  final List<Song> songs;
-  final String? title;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     void play({required bool shuffle}) {
       final playback = ref.read(playbackProvider)..setShuffle(shuffle);
-      unawaited(playback.playSongs(songs, title: title));
+      unawaited(playback.playSongs(songs));
     }
 
     return Padding(

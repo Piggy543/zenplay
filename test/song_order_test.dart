@@ -1,5 +1,4 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:zenplay/library/artists.dart';
 import 'package:zenplay/library/song.dart';
 import 'package:zenplay/library/song_order.dart';
 
@@ -28,26 +27,6 @@ void main() {
     }
     // Preimenovana pjesma izvođača i dalje ima u nazivu datoteke.
     expect(artistOf(song('Mira Val - More').named('More')), 'Mira Val');
-  });
-
-  test('izvođači su po abecedi, a nepoznati na kraju', () {
-    final songs = [
-      song('Bez izvođača'),
-      song('Prva', artist: 'Žuti Mačak'),
-      song('Druga', artist: 'Čarli'),
-      song('Treća', artist: 'mira val'),
-      song('Mira Val - Četvrta'),
-      song('Peta', artist: 'Cvrčak'),
-    ];
-    final artists = groupByArtist(songs);
-    expect(artists.map((artist) => artist.name), [
-      'Cvrčak',
-      'Čarli',
-      'mira val',
-      'Žuti Mačak',
-      null,
-    ]);
-    expect(artists[2].songs, [songs[3], songs[4]]);
   });
 
   test('pjesme se redaju iz bilo kojeg redoslijeda', () {
