@@ -80,7 +80,7 @@ void main() {
     }
     await playback.pause();
     // Druga playlista svira kao i dosad.
-    await playback.playSongs([songs[0]]);
+    await playback.playSongs([songs[2]]);
     expect(playback.stopAfterCurrent.value, isFalse);
     await playback.pause();
   });
