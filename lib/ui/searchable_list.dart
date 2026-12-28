@@ -6,7 +6,7 @@ import '../library/song_search.dart';
 import 'illustrations.dart';
 
 /// Popis pjesama s poljem za pretragu iznad njega.
-class SearchableSongs extends StatefulWidget {
+class SearchableSongs extends StatelessWidget {
   const SearchableSongs({
     super.key,
     required this.songs,
@@ -21,10 +21,44 @@ class SearchableSongs extends StatefulWidget {
   final Widget Function(BuildContext context, Song song) itemBuilder;
 
   @override
-  State<SearchableSongs> createState() => _SearchableSongsState();
+  Widget build(BuildContext context) => SearchableList(
+    items: songs,
+    textOf: songText,
+    builder: (context, found, searching) {
+      final header = searching ? null : this.header;
+      final first = header == null ? 0 : 1;
+      return ListView.builder(
+        itemCount: found.length + first,
+        itemBuilder: (context, index) =>
+            index < first ? header : itemBuilder(context, found[index - first]),
+      );
+    },
+  );
 }
 
-class _SearchableSongsState extends State<SearchableSongs> {
+/// Polje za pretragu iznad popisa.
+class SearchableList<T> extends StatefulWidget {
+  const SearchableList({
+    super.key,
+    required this.items,
+    required this.textOf,
+    required this.builder,
+  });
+
+  final List<T> items;
+
+  /// Tekst u kojem se traži.
+  final String Function(T item) textOf;
+
+  /// Crta pronađene stavke, a bez pretrage sve.
+  final Widget Function(BuildContext context, List<T> found, bool searching)
+  builder;
+
+  @override
+  State<SearchableList<T>> createState() => _SearchableListState<T>();
+}
+
+class _SearchableListState<T> extends State<SearchableList<T>> {
   final _query = TextEditingController();
 
   @override
@@ -39,9 +73,7 @@ class _SearchableSongsState extends State<SearchableSongs> {
     return ValueListenableBuilder(
       valueListenable: _query,
       builder: (context, query, _) {
-        final header = query.text.isEmpty ? widget.header : null;
-        final first = header == null ? 0 : 1;
-        final found = searchSongs(widget.songs, query.text);
+        final found = search(widget.items, query.text, widget.textOf);
         return Column(
           children: [
             Padding(
@@ -71,13 +103,14 @@ class _SearchableSongsState extends State<SearchableSongs> {
             Expanded(
               child: found.isEmpty
                   ? const _NothingFound()
-                  : ListView.builder(
+                  : KeyedSubtree(
                       // Novi rezultati počinju od vrha.
                       key: ValueKey(query.text),
-                      itemCount: found.length + first,
-                      itemBuilder: (context, index) => index < first
-                          ? header
-                          : widget.itemBuilder(context, found[index - first]),
+                      child: widget.builder(
+                        context,
+                        found,
+                        query.text.isNotEmpty,
+                      ),
                     ),
             ),
           ],

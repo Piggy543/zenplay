@@ -130,6 +130,13 @@ class Playlists extends Notifier<List<Playlist>> {
     return list.copyWith(songs: songs);
   });
 
+  /// Mijenja redoslijed playlista. Omiljene su uvijek prve i ne broje se.
+  void movePlaylist(int from, int to) {
+    final own = state.where((list) => !list.isFavorites).toList();
+    own.insert(to, own.removeAt(from));
+    _save([...state.where((list) => list.isFavorites), ...own]);
+  }
+
   /// Pjesma je preimenovana, pa se na svim playlistama zamjenjuje novom.
   void replaceSong(Song old, Song renamed) {
     final finder = SongFinder([old]);

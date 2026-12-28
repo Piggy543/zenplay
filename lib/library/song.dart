@@ -57,3 +57,22 @@ class Song {
   /// Kad je datoteka stigla na mobitel, u sekundama od 1970.
   final int addedAt;
 }
+
+final _separator = RegExp(r'\s+[-–—]\s+');
+final _letter = RegExp(r'\p{L}', unicode: true);
+
+/// Izvođač zapisan u pjesmi. Kad ga nema, uzima se iz naziva oblika
+/// "Izvođač - Naziv", uz preskakanje rednog broja ispred.
+String? artistOf(Song song) {
+  final saved = song.artist?.trim() ?? '';
+  if (saved.isNotEmpty) return saved;
+  for (final title in {song.title, song.fileTitle}) {
+    final parts = title
+        .trim()
+        .split(_separator)
+        .skipWhile((part) => !_letter.hasMatch(part))
+        .toList();
+    if (parts.length > 1) return parts.first;
+  }
+  return null;
+}

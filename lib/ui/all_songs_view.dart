@@ -11,7 +11,7 @@ import '../providers.dart';
 import 'illustrations.dart';
 import 'message_view.dart';
 import 'player_screen.dart';
-import 'searchable_songs.dart';
+import 'searchable_list.dart';
 import 'song_menu.dart';
 import 'song_tile.dart';
 

@@ -661,6 +661,89 @@ void main() {
     expect(favorites(), testSongs);
   });
 
+  testWidgets('pretraga i redanje playliste', (tester) async {
+    await open(tester);
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(MaterialApp)),
+    );
+    final [first, second, third] = testSongs;
+    container
+        .read(playlistsProvider.notifier)
+        .create('Vožnja', songs: [third, first, second]);
+    List<Song> songs() => container.read(playlistsProvider).single.songs;
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Vožnja'));
+    await tester.pumpAndSettle();
+
+    // Pronađena pjesma pušta cijelu playlistu, a miče se baš ona.
+    await tester.enterText(find.byType(TextField), 'dru');
+    await tester.pumpAndSettle();
+    expect(find.text('Prva'), findsNothing);
+    expect(find.byIcon(Icons.drag_handle), findsNothing);
+    await tester.tap(find.text('Druga'));
+    await tester.pumpAndSettle();
+    expect(playback.queue, [third, first, second]);
+    expect(playback.currentSong.value, second);
+    await tester.tap(
+      find.descendant(
+        of: find.byType(ListTile),
+        matching: find.byTooltip('Više mogućnosti'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Makni s playliste'));
+    await tester.pumpAndSettle();
+    expect(songs(), [third, first]);
+    expect(find.text('Nema takve pjesme'), findsOneWidget);
+    await tester.tap(find.text('Poništi'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Očisti pretragu'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Poredaj playlistu'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Po nazivu'));
+    await tester.pumpAndSettle();
+    expect(songs(), [second, first, third]);
+    await tester.tap(find.text('Poništi'));
+    await tester.pumpAndSettle();
+    expect(songs(), [third, first, second]);
+  });
+
+  testWidgets('playliste se povlače na novo mjesto', (tester) async {
+    await open(tester);
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(MaterialApp)),
+    );
+    final playlists = container.read(playlistsProvider.notifier)
+      ..create('Prva lista')
+      ..toggleFavorite(testSongs.first);
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Promijeni redoslijed'), findsNothing);
+    playlists.create('Druga lista');
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Promijeni redoslijed'));
+    await tester.pumpAndSettle();
+    await tester.timedDrag(
+      find.byIcon(Icons.drag_handle).first,
+      const Offset(0, 110),
+      const Duration(seconds: 1),
+    );
+    await tester.pumpAndSettle();
+    expect(container.read(playlistsProvider).map((list) => list.name), [
+      '',
+      'Druga lista',
+      'Prva lista',
+    ]);
+    await tester.tap(find.byTooltip('Gotovo'));
+    await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.drag_handle), findsNothing);
+    await tester.tap(find.text('Druga lista'));
+    await tester.pumpAndSettle();
+    expect(find.text('Playlista je prazna'), findsOneWidget);
+  });
+
   testWidgets('sviraj sljedeće i popis onoga što slijedi', (tester) async {
     await openSongs(tester);
     await tester.tap(find.text('Prva'));
