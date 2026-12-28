@@ -251,9 +251,12 @@ adb shell 'kill -9 $(pidof hr.zenplay.app)'
 expect_zen 0 300 'nakon rušenja zvukovi se vrate sami'
 
 # Nakon ponovnog otvaranja u donjoj traci čeka zadnja pjesma, ali ne svira.
+# Ekran je od provjere iznad ugašen.
+adb shell input keyevent 224
+adb shell wm dismiss-keyguard
 adb shell am start -W -n hr.zenplay.app/hr.zenplay.zenplay.MainActivity
 sleep 6
-tap 'Jutarnja kava Nova'
+tap 'Jutarnja kava Nova' -1
 shot 9-nastavak
 adb shell dumpsys media_session > "$out/nastavak.txt"
 if grep -A25 'hr.zenplay.app' "$out/nastavak.txt" | grep -qE 'state=(PLAYING|3)'; then
@@ -295,6 +298,7 @@ screen_texts | grep -q 'Pusti samo ovu pjesmu' || {
   sleep 3
 }
 shot 18-widget-svijetli
+screen_texts
 # Aplikacija ne radi, a jedan dodir je pokrene bez otvaranja i sam zaustavi.
 adb shell 'kill -9 $(pidof hr.zenplay.app)'
 sleep 3
