@@ -100,6 +100,29 @@ void main() {
     await playback.pause();
   });
 
+  test('zvuk kreće i kad se odabere dvaput dok se player tek pali', () async {
+    // Mjesto u pjesmi ide naprijed samo ako player zaista svira.
+    Future<void> sounds() async {
+      await until(() => playback.isPlaying.value, 'početak');
+      await playback.position
+          .firstWhere((at) => at > const Duration(milliseconds: 500))
+          .timeout(const Duration(seconds: 10));
+      await playback.pause();
+    }
+
+    for (final wait in [0, 5, 20, 50, 100, 200]) {
+      await playback.stop();
+      unawaited(playback.play());
+      await Future<void>.delayed(Duration(milliseconds: wait));
+      unawaited(playback.playSongs(songs, index: 1));
+      await sounds();
+      expect(playback.currentSong.value, songs[1], reason: '$wait ms');
+    }
+    await playback.stop();
+    await playback.play();
+    await sounds();
+  }, timeout: const Timeout(Duration(minutes: 2)));
+
   test('staje na kraju pjesme i s ugašenim ekranom', () async {
     // Obični ispis testa ne stiže u logcat, gdje ga čeka skripta.
     Zone.root.print('ZENPLAY_UGASI_EKRAN');
