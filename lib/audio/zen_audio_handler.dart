@@ -41,6 +41,11 @@ class ZenAudioHandler extends BaseAudioHandler implements Playback {
   /// Broj učitavanja u tijeku. Greške pri učitavanju rješava [_load].
   int _loading = 0;
 
+  /// Zadnje zatraženo učitavanje. Starija tada odustaju.
+  int _request = 0;
+  Future<bool>? _lastLoad;
+  static const _longestLoad = Duration(seconds: 5);
+
   @override
   final ValueNotifier<Song?> currentSong = ValueNotifier<Song?>(null);
   @override
@@ -153,7 +158,19 @@ class ZenAudioHandler extends BaseAudioHandler implements Playback {
   @override
   Future<void> play() async {
     if (_queue.current == null) return;
-    if (_queue.finished && !await _load(_queue.restart()!)) return;
+    if (_queue.finished) {
+      if (!await _load(_queue.restart()!)) return;
+    } else {
+      await _lastLoad?.timeout(_longestLoad, onTimeout: () => false);
+      // Player je ugašen ili je zapeo. just_audio bi pokazao da svira, a zvuka
+      // ne bi bilo, pa se pjesma učita ponovno.
+      final state = _player.processingState;
+      if (state != ProcessingState.ready) {
+        final song = _queue.current;
+        final at = state == ProcessingState.completed ? null : _player.position;
+        if (song == null || !await _load(song, at: at, resuming: true)) return;
+      }
+    }
     // just_audio završi ovaj Future tek kad sviranje stane.
     unawaited(_player.play());
   }
@@ -214,6 +231,7 @@ class ZenAudioHandler extends BaseAudioHandler implements Playback {
 
   @override
   Future<void> stop() async {
+    _request++;
     await _player.stop();
     await super.stop();
   }
@@ -243,25 +261,45 @@ class ZenAudioHandler extends BaseAudioHandler implements Playback {
 
   /// Učitava pjesmu, a datoteke koje se ne mogu otvoriti preskače.
   /// Vraća `false` ako nema što svirati ili je u međuvremenu odabrana druga.
-  Future<bool> _load(Song song, {Duration? at}) async {
-    if (_queue.stopAfterEach) setStopAfterCurrent(true);
+  /// Uz [resuming] ostaje ono što je za tu pjesmu već odabrano.
+  Future<bool> _load(Song song, {Duration? at, bool resuming = false}) {
+    if (_queue.stopAfterEach && !resuming) setStopAfterCurrent(true);
+    _show(song);
+    return _lastLoad = _loadInTurn(++_request, _lastLoad, song, at);
+  }
+
+  /// Čeka prethodno učitavanje: ako se just_audio prekine dok se player tek
+  /// pali, ostane trajno zaglavljen i do gašenja aplikacije nema zvuka.
+  Future<bool> _loadInTurn(
+    int request,
+    Future<bool>? previous,
+    Song song,
+    Duration? at,
+  ) async {
+    await previous?.timeout(
+      _longestLoad,
+      onTimeout: () async {
+        await _player.stop();
+        return false;
+      },
+    );
     Song? candidate = song;
     // Uz ponavljanje red nema kraja, pa se svaka pjesma pokuša samo jednom.
     for (var tries = 0; candidate != null && tries < _queue.length; tries++) {
-      _show(candidate);
+      if (request != _request) return false;
+      if (tries > 0) _show(candidate);
       _loading++;
       try {
-        await _player.setAudioSource(
-          AudioSource.uri(candidate.uri),
-          initialPosition: tries == 0 ? at : null,
-        );
-        return true;
+        await _open(request, candidate, tries == 0 ? at : null);
+        return request == _request;
       } on PlayerInterruptedException {
         return false;
       } on PlayerException catch (error) {
         debugPrint('Preskačem ${candidate.uri}: $error');
         // Korisnik je dok se čekalo odabrao nešto drugo.
-        if (_queue.current?.id != candidate.id) return false;
+        if (request != _request || _queue.current?.id != candidate.id) {
+          return false;
+        }
         candidate = _queue.next();
       } finally {
         _loading--;
@@ -269,6 +307,23 @@ class ZenAudioHandler extends BaseAudioHandler implements Playback {
     }
     await _player.pause();
     return false;
+  }
+
+  Future<void> _open(int request, Song song, Duration? at) async {
+    Future<void> open() =>
+        _player.setAudioSource(AudioSource.uri(song.uri), initialPosition: at);
+    try {
+      await open();
+    } on PlayerInterruptedException {
+      if (request != _request) rethrow;
+      // Nitko nije tražio prekid, dakle player je zapeo. Gašenje ga oporavi.
+      debugPrint('Player je zapeo, pokrećem ga ponovno');
+      final playing = _player.playing;
+      await _player.stop();
+      if (request != _request) rethrow;
+      await open();
+      if (playing) unawaited(_player.play());
+    }
   }
 
   void _show(Song song) {
